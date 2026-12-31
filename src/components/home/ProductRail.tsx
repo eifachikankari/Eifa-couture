@@ -23,7 +23,7 @@ const TONES: Record<Tone, { section: string; header: 'light' | 'dark' }> = {
   ivory: { section: 'bg-ivory', header: 'light' },
   cream: { section: 'bg-cream', header: 'light' },
   parchment: { section: 'bg-parchment', header: 'light' },
-  dark: { section: 'bg-maroon-dark', header: 'dark' },
+  dark: { section: 'bg-maroon', header: 'dark' },
 };
 
 /**

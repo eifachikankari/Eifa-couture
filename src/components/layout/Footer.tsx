@@ -83,19 +83,19 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-beige bg-ivory">
+    <footer className="border-t border-gold-light/30 bg-maroon text-ivory">
       <div className="luxury-container">
         {/* Service promises live here (not in the homepage hero) */}
         <ul
           aria-label="Why shop with us"
-          className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-beige py-8 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-gold-light/25 py-8 sm:grid-cols-4"
         >
           {trustItems.map((item) => (
             <li key={item.title} className="text-center">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-light">
                 {item.title}
               </span>
-              <span className="mt-1 block text-xs text-ink-soft">{item.text}</span>
+              <span className="mt-1 block text-xs text-ivory">{item.text}</span>
             </li>
           ))}
         </ul>
@@ -103,16 +103,16 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
         <div className="grid gap-10 py-12 sm:py-14 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-12 lg:py-16">
           <div>
             <Link href="/" className="inline-flex flex-col">
-              <span className="font-heading text-2xl tracking-[0.22em] text-charcoal">
+              <span className="font-heading text-2xl tracking-[0.22em] text-gold-light">
                 EIFA COUTURE
               </span>
 
-              <span className="mt-1 font-subheading text-[11px] uppercase tracking-[0.34em] text-gold-deep">
+              <span className="mt-1 font-subheading text-[11px] uppercase tracking-[0.34em] text-gold-light">
                 Lucknowi Chikankari
               </span>
             </Link>
 
-            <p className="mt-5 max-w-sm text-sm leading-7 text-ink-soft">
+            <p className="mt-5 max-w-sm text-sm leading-7 text-ivory">
               Premium handcrafted Lucknowi Chikankari fashion since 1998. Every
               piece celebrates heritage, patience, and refined craftsmanship.
             </p>
@@ -125,7 +125,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border border-beige bg-white px-4 py-2 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-soft transition-all duration-300 hover:border-maroon hover:bg-maroon hover:text-white"
+                  className="border border-gold-light/40 bg-maroon-light px-4 py-2 text-[11px] font-medium uppercase tracking-[0.2em] text-ivory transition-all duration-300 hover:border-gold hover:bg-gold hover:text-espresso"
                 >
                   {link.name}
                 </a>
@@ -135,7 +135,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
           </div>
 
           <div>
-            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-charcoal">
+            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-gold-light">
               Shop
             </h3>
 
@@ -144,7 +144,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="font-subheading text-[17px] text-ink-soft transition-colors duration-300 hover:text-maroon"
+                    className="font-subheading text-[17px] text-ivory transition-colors duration-300 hover:text-gold-light"
                   >
                     {link.label}
                   </Link>
@@ -154,7 +154,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
           </div>
 
           <div>
-            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-charcoal">
+            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-gold-light">
               Help
             </h3>
 
@@ -163,7 +163,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="font-subheading text-[17px] text-ink-soft transition-colors duration-300 hover:text-maroon"
+                    className="font-subheading text-[17px] text-ivory transition-colors duration-300 hover:text-gold-light"
                   >
                     {link.label}
                   </Link>
@@ -173,11 +173,11 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
           </div>
 
           <div>
-            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-charcoal">
+            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.28em] text-gold-light">
               Contact
             </h3>
 
-            <div className="mt-5 space-y-3 font-subheading text-[17px] text-ink-soft">
+            <div className="mt-5 space-y-3 font-subheading text-[17px] text-ivory">
               <address className="not-italic">
                 {addressLines.map((line) => (
                   <span key={line} className="block">
@@ -188,7 +188,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
 
               <a
                 href={`mailto:${email}`}
-                className="block transition-colors duration-300 hover:text-maroon"
+                className="block transition-colors duration-300 hover:text-gold-light"
               >
                 {email}
               </a>
@@ -196,7 +196,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
               {phone && (
                 <a
                   href={CONTACT_INFO.phoneHref}
-                  className="block transition-colors duration-300 hover:text-maroon"
+                  className="block transition-colors duration-300 hover:text-gold-light"
                 >
                   {phone}
                 </a>
@@ -208,7 +208,7 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-xs uppercase tracking-[0.22em] text-ink-muted transition-colors duration-300 hover:text-maroon"
+                    className="text-xs uppercase tracking-[0.22em] text-ivory transition-colors duration-300 hover:text-gold-light"
                   >
                     {link.label}
                   </Link>
@@ -218,26 +218,26 @@ export default async function Footer({ extraLinks = [] }: { extraLinks?: FooterL
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-beige py-5 text-xs uppercase tracking-[0.22em] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-gold-light/25 py-5 text-xs uppercase tracking-[0.22em] text-ivory sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {currentYear} Eifa Couture. All rights reserved.
             {LEGAL_INFO.gstin && <> · GSTIN {LEGAL_INFO.gstin}</>}
           </p>
           <p>Handcrafted in Lucknow</p>
         </div>
-        <div className="border-t border-beige py-4 text-center text-[11px] uppercase tracking-[0.18em] text-ink-muted">
+        <div className="border-t border-gold-light/25 py-4 text-center text-[11px] uppercase tracking-[0.18em] text-ivory">
           <p>
             Powered by{' '}
             <a
               href={DEVELOPER_CREDIT.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-maroon underline-offset-4 transition-colors hover:text-gold-deep hover:underline"
+              className="text-gold-light underline-offset-4 transition-colors hover:text-gold-light hover:underline"
             >
               {DEVELOPER_CREDIT.name}
             </a>
             <span aria-hidden="true"> · </span>
-            <a href={DEVELOPER_CREDIT.phoneHref} className="transition-colors hover:text-gold-deep">
+            <a href={DEVELOPER_CREDIT.phoneHref} className="transition-colors hover:text-gold-light">
               {DEVELOPER_CREDIT.phone}
             </a>
           </p>

@@ -127,7 +127,7 @@ const brandJsonLd = {
 // have no effect.
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  themeColor: '#FBF5EA',
+  themeColor: '#FFF9F2',
 };
 
 export default function RootLayout({

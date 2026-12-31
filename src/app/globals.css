@@ -7,24 +7,24 @@
 
 @theme {
   /* ── Brand Colors ── */
-  --color-maroon: #702033;
-  --color-maroon-light: #842638;
-  --color-maroon-dark: #541525;
-  --color-gold: #C8A548;
-  --color-gold-light: #D4B96A;
-  --color-gold-dark: #A68A3A;
+  --color-maroon: #4A0E17;       /* Royal Oxblood */
+  --color-maroon-light: #5C1422; /* Deep Burgundy */
+  --color-maroon-dark: #3E0B13;  /* Deep accent */
+  --color-gold: #C5A572;         /* Muted Champagne Gold */
+  --color-gold-light: #DBC49F;
+  --color-gold-dark: #9E8054;
   --color-cream: #F7EFE0;
   --color-beige: #EFE3CF;
-  --color-charcoal: #2B2B2B;
-  --color-ivory: #FBF5EA;
-  --color-antique-gold: #B89B5E;
-  --color-light-ivory: #FDF9F1;
+  --color-charcoal: #241C1C;
+  --color-ivory: #FFF9F2;        /* Warm Ivory */
+  --color-antique-gold: #B89D76;
+  --color-light-ivory: #FFFCF7;
 
   /* ── Readable text tokens (WCAG AA on ivory/cream) ── */
-  --color-ink: #1F1A17;          /* headings / primary text (~15:1) */
+  --color-ink: #241C1C;          /* headings / primary text */
   --color-ink-soft: #403830;     /* body copy */
   --color-ink-muted: #514941;    /* captions, hints */
-  --color-gold-deep: #70520E;    /* gold text on light backgrounds */
+  --color-gold-deep: #70522D;    /* gold text on light backgrounds */
 
   /* ── Luxury surfaces ── */
   --color-parchment: #F3E7D0;
@@ -156,8 +156,7 @@ body {
   color: var(--color-ink-soft);
   background-color: var(--color-ivory);
   background-image:
-    radial-gradient(1200px 600px at 10% -10%, rgba(200, 165, 72, 0.10), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(90, 11, 34, 0.05), transparent 60%);
+    radial-gradient(1200px 600px at 10% -10%, rgba(197, 165, 114, 0.06), transparent 60%);
   background-attachment: fixed;
   line-height: 1.7;
   letter-spacing: 0.01em;
@@ -294,17 +293,9 @@ input[type='search']::-webkit-search-results-decoration {
   color: var(--color-gold-deep);
 }
 
-/* ── Maroon Gradient Text ── */
+/* ── Solid Royal Oxblood text (legacy utility name retained) ── */
 .text-gradient-maroon {
-  background: linear-gradient(
-    135deg,
-    var(--color-maroon-dark),
-    var(--color-maroon),
-    var(--color-maroon-light)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-maroon);
 }
 
 /* ── Gold Divider ── */
@@ -389,9 +380,9 @@ input[type='search']::-webkit-search-results-decoration {
     gap: 20px 16px;
   }
 }
-/* One royal maroon editorial surface at every viewport width. */
+/* Royal Oxblood is identical on mobile, tablet and desktop. */
 .hero-editorial {
-  background-color: var(--color-maroon-light);
+  background-color: var(--color-maroon);
 }
 
 /* ── Luxury Button Base ── */
@@ -429,16 +420,16 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .btn-luxury-primary {
-  background-color: var(--color-maroon);
+  background-color: var(--color-maroon-light);
   color: #ffffff;
-  border: 1px solid var(--color-maroon);
+  border: 1px solid var(--color-maroon-light);
 }
 
 .btn-luxury-primary:hover {
-  background-color: var(--color-maroon-dark);
-  border-color: var(--color-maroon-dark);
+  background-color: var(--color-maroon);
+  border-color: var(--color-maroon);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(90, 11, 34, 0.3);
+  box-shadow: 0 4px 16px rgba(74, 14, 23, 0.3);
 }
 
 .btn-luxury-secondary {
@@ -449,7 +440,7 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .btn-luxury-secondary:hover {
-  background-color: var(--color-maroon);
+  background-color: var(--color-maroon-light);
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -464,7 +455,7 @@ input[type='search']::-webkit-search-results-decoration {
   background-color: var(--color-gold-light);
   border-color: var(--color-gold-dark);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(200, 165, 72, 0.3);
+  box-shadow: 0 4px 16px rgba(197, 165, 114, 0.3);
 }
 
 /* ── Luxury Form Field ──
@@ -477,7 +468,7 @@ input[type='search']::-webkit-search-results-decoration {
   height: 3rem;
   padding: 0 1rem;
   background-color: var(--color-ivory);
-  border: 1px solid rgba(43, 43, 43, 0.15);
+  border: 1px solid rgba(36, 28, 28, 0.15);
   color: var(--color-charcoal);
   font-size: 0.875rem;
   outline: none;
@@ -492,13 +483,13 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .input-luxury:hover {
-  border-color: rgba(43, 43, 43, 0.28);
+  border-color: rgba(36, 28, 28, 0.28);
 }
 
 .input-luxury:focus,
 .input-luxury:focus-within {
   border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgba(200, 165, 72, 0.18);
+  box-shadow: 0 0 0 3px rgba(197, 165, 114, 0.18);
 }
 
 .input-luxury:disabled {
@@ -548,7 +539,7 @@ input[type='search']::-webkit-search-results-decoration {
 .card-luxury:hover {
   border-color: var(--color-gold);
   box-shadow:
-    0 8px 32px rgba(200, 165, 72, 0.08),
+    0 8px 32px rgba(197, 165, 114, 0.08),
     0 2px 8px rgba(0, 0, 0, 0.04);
   transform: translateY(-2px);
 }
@@ -625,8 +616,8 @@ input[type='search']::-webkit-search-results-decoration {
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(43, 43, 43, 0.7) 0%,
-    rgba(43, 43, 43, 0.2) 40%,
+    rgba(36, 28, 28, 0.7) 0%,
+    rgba(36, 28, 28, 0.2) 40%,
     transparent 100%
   );
   pointer-events: none;
@@ -672,9 +663,7 @@ input[type='search']::-webkit-search-results-decoration {
 
 .surface-dark {
   color: var(--color-ivory);
-  background:
-    radial-gradient(800px 400px at 15% 0%, rgba(200, 165, 72, 0.08), transparent 60%),
-    linear-gradient(180deg, var(--color-maroon-dark), var(--color-maroon));
+  background-color: var(--color-maroon);
 }
 
 .surface-dark h1,
@@ -685,7 +674,7 @@ input[type='search']::-webkit-search-results-decoration {
 }
 
 .hairline-gold {
-  border-color: rgba(184, 155, 94, 0.45);
+  border-color: rgba(184, 157, 118, 0.45);
 }
 
 .eyebrow {

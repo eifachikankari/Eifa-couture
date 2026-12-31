@@ -73,17 +73,22 @@ test('hero and shared brand palette use the same premium maroon with accessible 
     assert.ok(match, name);
     return match[1];
   };
-  assert.equal(brand('maroon-light'), '842638');
-  assert.equal(brand('maroon'), '702033');
-  assert.equal(brand('maroon-dark'), '541525');
+  assert.equal(brand('maroon-light'), '5C1422');
+  assert.equal(brand('maroon'), '4A0E17');
+  assert.equal(brand('maroon-dark'), '3E0B13');
+  assert.equal(brand('gold'), 'C5A572');
+  assert.equal(brand('ivory'), 'FFF9F2');
+  assert.equal(brand('ink'), '241C1C');
+  assert.equal(brand('charcoal'), '241C1C');
   // Exactly one hero declaration; no responsive background override.
   assert.deepEqual(css.match(/\.hero-editorial\s*\{/g), ['.hero-editorial {']);
-  assert.match(css, /\.hero-editorial\s*\{\s*background-color: var\(--color-maroon-light\);\s*\}/);
-  assert.doesNotMatch(css, /#(?:4E1427|7A1E3A|5A0B22|3D0717)\b/i);
+  assert.match(css, /\.hero-editorial\s*\{\s*background-color: var\(--color-maroon\);\s*\}/);
+  assert.doesNotMatch(css, /#(?:4E1427|7A1E3A|5A0B22|3D0717|702033|842638|541525)\b/i);
   for (const background of ['maroon-light', 'maroon', 'maroon-dark']) {
     assert.ok(luminance(brand(background)) > luminance(brand('espresso')));
     assert.ok(ratio(brand('ivory'), brand(background)) >= 4.5, background);
     assert.ok(ratio(brand('gold-light'), brand(background)) >= 4.5, background);
+    assert.ok(ratio(brand('gold'), brand(background)) >= 4.5, background);
   }
   assert.ok(ratio(brand('gold'), brand('maroon')) >= 4.5);
   assert.ok(ratio(brand('espresso'), brand('gold')) >= 4.5);
@@ -129,9 +134,26 @@ test('other branded surfaces and the mobile/desktop admin preview follow the ref
   const preview = read('src/components/admin/banners/BannerPreview.tsx');
   const manifest = read('src/app/manifest.ts');
   assert.match(banner, /bg-maroon-light p-5 text-ivory/);
-  assert.match(content, /section: 'bg-maroon-dark'/);
-  assert.match(rail, /dark: \{ section: 'bg-maroon-dark'/);
+  assert.match(content, /section: 'bg-maroon'/);
+  assert.match(rail, /dark: \{ section: 'bg-maroon'/);
   assert.match(preview, /hero-editorial mx-auto overflow-hidden text-ivory/);
-  assert.match(manifest, /theme_color: '#702033'/);
-  assert.match(css, /linear-gradient\(180deg, var\(--color-maroon-dark\), var\(--color-maroon\)\)/);
+  assert.match(manifest, /theme_color: '#4A0E17'/);
+  assert.match(manifest, /background_color: '#FFF9F2'/);
+  assert.match(read('src/app/layout.tsx'), /themeColor: '#FFF9F2'/);
+  assert.match(css, /\.surface-dark\s*\{[^}]*background-color: var\(--color-maroon\);/);
+  assert.match(css, /\.btn-luxury-primary\s*\{[^}]*background-color: var\(--color-maroon-light\);/);
+});
+
+test('the existing footer uses Royal Oxblood with readable ivory and champagne text', () => {
+  const footer = read('src/components/layout/Footer.tsx');
+  assert.match(footer, /<footer className="[^"]*bg-maroon text-ivory"/);
+  assert.match(footer, /text-gold-light/);
+  assert.doesNotMatch(footer, /\b(?:text-ink(?:-soft|-muted)?|text-charcoal|text-maroon|text-gold-deep|bg-white)\b/);
+  assert.match(footer, /bg-maroon-light[^"]*hover:bg-gold hover:text-espresso/);
+  assert.match(footer, /lg:grid-cols-\[1\.4fr_1fr_1fr_1fr\]/);
+  assert.match(footer, /aria-label="Why shop with us"/);
+  assert.match(footer, /shopLinks.map/);
+  assert.match(footer, /helpLinks.map/);
+  assert.match(footer, /legalLinks.map/);
+  assert.match(footer, /DEVELOPER_CREDIT.name/);
 });
