@@ -362,6 +362,59 @@ input[type='search']::-webkit-search-results-decoration {
   }
 }
 
+
+/* ── Compact storefront catalogue ──
+   Auto-fill retains empty columns instead of inflating one or two products.
+   The minimum is tied to the AVAILABLE grid width (including shop sidebar).
+   No horizontal scroll, snap, or carousel interaction.
+*/
+.catalog-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(104px, calc((100% - 16px) / 3))), 1fr));
+  gap: 12px 8px;
+  align-items: stretch;
+}
+.catalog-product-grid > * {
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .catalog-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(140px, calc((100% - 36px) / 4))), 1fr));
+    gap: 18px 12px;
+  }
+}
+@media (min-width: 1024px) {
+  .catalog-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(165px, calc((100% - 80px) / 6))), 1fr));
+    gap: 20px 16px;
+  }
+}
+.catalog-product-card {
+  container-type: inline-size;
+}
+.catalog-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+@container (min-width: 185px) {
+  .catalog-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+/* The hero alone moves from espresso to a warm, lighter wine-maroon.
+   Its media stays unfiltered and unobscured. */
+.hero-editorial {
+  background-color: #4E1427;
+}
+@media (min-width: 768px) {
+  .hero-editorial {
+    background-image: linear-gradient(110deg, #58192F 0%, #4E1427 48%, #3D101F 100%);
+  }
+}
+
 /* ── Luxury Button Base ── */
 .btn-luxury {
   display: inline-flex;

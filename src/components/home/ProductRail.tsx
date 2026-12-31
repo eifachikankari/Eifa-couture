@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import SectionHeader from '@/components/home/SectionHeader';
 import ProductCard from '@/components/product/ProductCard';
-import { StaggerGroup, StaggerItem } from '@/components/motion/Stagger';
 import type { Product } from '@/types';
 
 interface ProductRailProps {
@@ -27,11 +26,9 @@ const TONES: Record<Tone, { section: string; header: 'light' | 'dark' }> = {
   dark: { section: 'bg-espresso', header: 'dark' },
 };
 
-export const RAIL_CARD_WIDTH = 'w-[44vw] shrink-0 snap-start sm:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-4.5rem)/4)]';
-
 /**
- * Shared homepage product section. Horizontal swipe rail on phones
- * (like most Indian shopping apps), regular grid from `sm` up.
+ * Shared homepage product section: rows of compact cards, with vertical browsing
+ * and empty slots kept at the end of an incomplete row.
  */
 export default function ProductRail({
   id,
@@ -49,7 +46,7 @@ export default function ProductRail({
   const t = TONES[tone];
 
   return (
-    <section className={`${t.section} py-14 md:py-20 lg:py-24`} aria-labelledby={id}>
+    <section className={`${t.section} py-6 md:py-10 lg:py-12`} aria-labelledby={id}>
       <div className="luxury-container">
         <SectionHeader
           id={id}
@@ -59,21 +56,17 @@ export default function ProductRail({
           tone={t.header}
           viewAllHref={viewAllHref}
           viewAllLabel={viewAllLabel}
+          compact
         />
 
         {products.length === 0 ? (
           emptyState
         ) : (
-        <StaggerGroup className={`-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-5 sm:overflow-visible sm:px-0 lg:gap-6 [&::-webkit-scrollbar]:hidden ${
-            // Few products: centre them instead of leaving a wide empty row
-            products.length <= 2 ? 'justify-center' : products.length === 3 ? 'sm:justify-center' : ''
-          }`}>
-          {products.map((product, index) => (
-            <StaggerItem key={product.id} className={`group ${RAIL_CARD_WIDTH}`}>
-              <ProductCard product={product} priority={index < 2} />
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
+          <div className="catalog-product-grid">
+            {products.map((product, index) => (
+              <ProductCard key={product.id} product={product} priority={index < 2} />
+            ))}
+          </div>
         )}
       </div>
     </section>

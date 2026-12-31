@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
 
-import Reveal from '@/components/motion/Reveal';
 import ProductCard from '@/components/product/ProductCard';
 import { createClient } from '@/lib/supabase/client';
 import { fetchProductsByIds } from '@/lib/data/products';
@@ -153,11 +152,9 @@ export default function WishlistPage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-2 gap-y-3.5 sm:gap-x-5 sm:gap-y-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+                <div className="catalog-product-grid">
                   {wishlistProducts.map((product, index) => (
-                    <Reveal key={product.id} delay={Math.min(index * 0.06, 0.3)}>
-                      <ProductCard product={product} priority={index < 2} />
-                    </Reveal>
+                    <ProductCard key={product.id} product={product} priority={index < 2} />
                   ))}
                 </div>
               </>

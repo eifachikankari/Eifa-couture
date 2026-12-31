@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import Reveal from '@/components/motion/Reveal';
-import { StaggerGroup, StaggerItem } from '@/components/motion/Stagger';
 import ProductCard from '@/components/product/ProductCard';
 import { fetchCollectionPageBySlug } from '@/lib/data/collections';
 import { buildPageMetadata } from '@/lib/seo';
@@ -61,16 +60,11 @@ export default async function CollectionPage({ params }: PageProps) {
               <Reveal className="mb-8 text-center text-sm text-ink-soft">
                 {products.length} {products.length === 1 ? 'piece' : 'pieces'}
               </Reveal>
-              <StaggerGroup className="flex flex-wrap justify-center gap-3 sm:gap-5">
+              <div className="catalog-product-grid">
                 {products.map((product) => (
-                  <StaggerItem
-                    key={product.id}
-                    className="w-[calc(50%-6px)] sm:w-[calc(33.333%-14px)] lg:w-[calc(25%-15px)]"
-                  >
-                    <ProductCard product={product} />
-                  </StaggerItem>
+                  <ProductCard key={product.id} product={product} />
                 ))}
-              </StaggerGroup>
+              </div>
             </>
           ) : (
             <div className="mx-auto max-w-lg rounded-2xl border border-gold-deep/40 bg-white/60 px-6 py-12 text-center">

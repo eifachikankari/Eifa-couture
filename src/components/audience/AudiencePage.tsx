@@ -90,16 +90,11 @@ export default async function AudiencePage({ audience }: { audience: Audience })
           </Reveal>
 
           {products.length > 0 ? (
-            <StaggerGroup className="flex flex-wrap justify-center gap-3 sm:gap-5">
-              {products.map((product) => (
-                <StaggerItem
-                  key={product.id}
-                  className="w-[calc(50%-6px)] sm:w-[calc(33.333%-14px)] lg:w-[calc(25%-15px)]"
-                >
-                  <ProductCard product={product} />
-                </StaggerItem>
-              ))}
-            </StaggerGroup>
+            <div className="catalog-product-grid">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
           ) : (
             <div className="mx-auto max-w-lg rounded-2xl border border-gold-deep/40 bg-white/60 px-6 py-12 text-center">
               <p className="font-heading text-2xl text-ink md:text-3xl">No pieces listed here yet</p>

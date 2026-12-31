@@ -53,23 +53,34 @@ export default function HeroSection({ banner = null }: {
   const ctaClass = 'inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-md bg-gold px-6 py-3 text-center text-sm font-semibold text-espresso transition-colors hover:bg-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory';
 
   return (
-    <section aria-label="Eifa Couture — Lucknow Chikankari & silk" className="overflow-hidden bg-espresso text-ivory">
-      <div className="mx-auto grid w-full max-w-[1300px] min-w-0 items-center gap-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 md:px-8 md:py-8 lg:gap-16 lg:px-14 lg:py-12">
+    <section aria-label="Eifa Couture — Lucknow Chikankari & silk" className="hero-editorial overflow-hidden text-ivory">
+      <div className="mx-auto grid w-full max-w-[1300px] min-w-0 items-center gap-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 md:px-8 md:py-10 lg:gap-16 lg:px-14 lg:py-12">
         {/* One editorial composition: solid text surface beside the full media, no floating player card. */}
-        <div className={`min-w-0 px-5 py-6 text-center sm:px-8 sm:py-8 md:order-1 md:px-0 md:py-0 md:text-left ${isVideo ? 'order-1' : 'order-2'}`}>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-light">The Chikankari House of Lucknow</p>
-          <h1 className="mt-3 break-words font-heading text-[clamp(1.8rem,4.7vw,4rem)] leading-[1.1] text-ivory">
-            {headline || <>Lucknow’s heritage,<span className="block italic text-gold-light">woven in silk.</span></>}
+        <div className={`min-w-0 px-5 py-6 text-center sm:px-8 sm:py-8 md:order-1 md:px-0 md:py-4 md:text-left ${isVideo ? 'order-1' : 'order-2'}`}>
+          <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-light md:justify-start">
+            <span aria-hidden="true" className="hidden h-px w-9 shrink-0 bg-gold-light md:block" />
+            The Chikankari House of Lucknow
+          </p>
+          <h1 className="mt-3 break-words font-heading text-[clamp(1.8rem,4.7vw,4rem)] leading-[1.1] text-ivory md:mt-5 md:text-[clamp(2.5rem,4.4vw,4.25rem)] md:leading-[1.04] md:tracking-[-0.025em] md:[text-wrap:balance]">
+            {headline || <>Lucknow’s heritage,<span className="mt-1 block italic text-gold-light md:mt-2">woven in silk.</span></>}
           </h1>
-          <p className={`mx-auto mt-3 max-w-md break-words text-sm leading-relaxed text-ivory md:mx-0 md:mt-5 md:text-base ${isVideo ? 'hidden md:block' : ''}`}>{subtitle}</p>
-          <div className={`mt-5 md:mt-7 ${isVideo ? 'hidden md:block' : ''}`}>
-            <Link href={ctaHref} className={ctaClass}>{ctaLabel}<span aria-hidden="true">→</span></Link>
+          <div aria-hidden="true" className="mt-6 hidden h-px w-20 bg-gold-light/60 md:block" />
+          <p className={`mx-auto mt-3 max-w-md break-words text-sm leading-relaxed text-ivory md:mx-0 md:mt-5 md:text-[clamp(1rem,1.15vw,1.125rem)] ${isVideo ? 'hidden md:block' : ''}`}>{subtitle}</p>
+          <div className={`mt-5 md:mt-8 ${isVideo ? 'hidden md:block' : ''}`}>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 md:justify-start">
+              <Link href={ctaHref} className={ctaClass}>{ctaLabel}<span aria-hidden="true">→</span></Link>
+              {ctaHref !== '/shop' && (
+                <Link href="/shop" className="hidden min-h-11 items-center gap-1.5 border-b border-gold-light/50 text-sm font-medium text-ivory hover:text-gold-light md:inline-flex">
+                  Explore all pieces <span aria-hidden="true">→</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
         <div className={`relative min-w-0 md:order-2 ${isVideo ? 'order-2 mx-auto w-full max-w-[460px] md:max-w-[min(100%,calc(76svh*9/16),460px)]' : 'order-1 w-full'}`}>
           <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-            className={`relative isolate overflow-hidden bg-espresso ${isVideo
+            className={`relative isolate overflow-hidden bg-espresso md:rounded-sm md:ring-1 md:ring-gold-light/30 ${isVideo
               ? 'aspect-[9/16] w-full'
               : 'aspect-[4/5] max-h-[58svh] w-full md:aspect-[5/6] md:max-h-[76svh]'}`}>
             {media.mode === 'video' ? (

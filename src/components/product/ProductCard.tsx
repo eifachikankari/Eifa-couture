@@ -3,13 +3,12 @@
 /* ============================================
    EIFA COUTURE — The ONE product card
    ============================================
-   Used by every product surface: homepage rails, audience sections,
-   shop, related products and wishlist. Do not create another card.
+   Used by every product surface: homepage grids, audience sections,
+   shop, search, related products and wishlist. Do not create another card.
    ============================================ */
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 
 import { HOVER_LIFT } from '@/components/motion/presets';
 import ProductImage from '@/components/ui/ProductImage';
@@ -31,6 +30,8 @@ interface ProductCardProps {
   priority?: boolean;
   /** Remember the scroll position so the shop list restores on Back. */
   saveShopScroll?: boolean;
+  /** Optional search-match highlighting; the accessible name stays the product name. */
+  titleContent?: ReactNode;
 }
 
 const subscribeToHydration = () => () => {};
@@ -48,8 +49,7 @@ function resolveImage(src: string | undefined, category: string) {
   return src;
 }
 
-export default function ProductCard({ product, priority = false, saveShopScroll = false }: ProductCardProps) {
-  const router = useRouter();
+export default function ProductCard({ product, priority = false, saveShopScroll = false, titleContent }: ProductCardProps) {
   const hasHydrated = useHasHydrated();
 
   const addItem = useCartStore((state) => state.addItem);
@@ -65,7 +65,7 @@ export default function ProductCard({ product, priority = false, saveShopScroll 
   const price = product.minPrice;
   const discount = product.compareAtPrice ? getDiscountPercentage(product.compareAtPrice, price) : 0;
 
-  // A card can only add/buy directly when there is exactly one choice to
+  // A card can only add directly when there is exactly one choice to
   // make. Anything with several sizes or colours sends the shopper to the
   // product page to choose, so we never add a size they did not pick.
   const size = product.sizes[0];
@@ -88,25 +88,18 @@ export default function ProductCard({ product, priority = false, saveShopScroll 
     openCart();
   };
 
-  const handleBuyNow = () => {
-    if (!canAct) return;
-    const item = { product, size, color, quantity: 1, unitPrice: resolveVariantPrice(product, size, color) };
-    sessionStorage.setItem('eifa-buy-now', JSON.stringify(item));
-    router.push('/checkout?mode=buy-now');
-  };
-
   return (
-    <div
-      className={`group flex h-full w-full flex-col overflow-hidden rounded-lg bg-white md:rounded-xl ring-1 ring-gold-deep/20 ${HOVER_LIFT}`}
+    <article
+      className={`catalog-product-card group flex h-full min-w-0 w-full flex-col overflow-hidden rounded-lg bg-white ring-1 ring-gold-deep/20 ${HOVER_LIFT}`}
     >
-      <div className="relative aspect-[5/6] overflow-hidden bg-beige md:aspect-[4/5]">
+      <div className="relative aspect-[4/5] overflow-hidden bg-beige">
         <Link href={href} onClick={rememberScroll} aria-label={`View ${product.name}`} className="absolute inset-0 block">
           <ProductImage
             src={image}
             alt={product.name}
             fill
             priority={priority}
-            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 33vw, 25vw"
+            sizes="(max-width: 359px) 46vw, (max-width: 639px) 32vw, (max-width: 1023px) 25vw, 20vw"
             className="object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
           />
           {hoverImage && (
@@ -114,7 +107,7 @@ export default function ProductCard({ product, priority = false, saveShopScroll 
               src={hoverImage}
               alt=""
               fill
-              sizes="25vw"
+              sizes="(max-width: 1023px) 25vw, 20vw"
               className="hidden object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 md:block motion-reduce:transition-none"
             />
           )}
@@ -156,63 +149,63 @@ export default function ProductCard({ product, priority = false, saveShopScroll 
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col px-2 pb-2 pt-2 md:px-4 md:pb-4 md:pt-3">
+      <div className="flex min-w-0 flex-1 flex-col px-2 pb-2 pt-2 sm:px-2.5 lg:px-3">
         {product.fabric && (
-          <p className="mb-1 hidden text-[10px] font-medium uppercase tracking-[0.16em] text-gold-deep md:block md:text-[11px]">
+          <p className="mb-1 hidden truncate text-[10px] font-medium uppercase tracking-[0.12em] text-gold-deep md:block">
             {product.fabric}
           </p>
         )}
-        <Link href={href} onClick={rememberScroll} className="group/title">
-          <h3 className="line-clamp-2 font-heading text-[13px] leading-tight md:leading-snug text-ink transition-colors group-hover/title:text-maroon md:text-lg">
-            {product.name}
+        <Link href={href} onClick={rememberScroll} title={product.name} aria-label={product.name} className="group/title min-w-0">
+          <h3 className="line-clamp-2 min-h-[2.5em] break-words font-heading text-[13px] leading-tight text-ink transition-colors group-hover/title:text-maroon sm:text-sm lg:text-base">
+            {titleContent ?? product.name}
           </h3>
         </Link>
 
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0 md:mt-2 md:gap-x-2 md:gap-y-0.5">
-          <span className="font-subheading text-sm font-semibold text-ink md:text-xl">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <span className="max-w-full break-words font-subheading text-[13px] font-semibold text-ink sm:text-sm lg:text-base">
             {product.hasPriceRange ? `From ${formatPrice(price)}` : formatPrice(price)}
           </span>
           {product.compareAtPrice && product.compareAtPrice > price && (
-            <span className="text-[11px] text-ink-muted line-through md:text-sm">{formatPrice(product.compareAtPrice)}</span>
+            <span className="max-w-full break-words text-[10px] text-ink-muted line-through sm:text-xs">{formatPrice(product.compareAtPrice)}</span>
           )}
-          {discount > 0 && <span className="text-[11px] font-semibold text-maroon md:text-sm">{discount}% OFF</span>}
+          {discount > 0 && <span className="text-[10px] font-semibold text-maroon sm:text-xs">{discount}% OFF</span>}
         </div>
 
-        <div className="mt-auto pt-2 md:pt-3">
+        <div className="mt-auto pt-2">
           {soldOut ? (
             <span className="flex min-h-9 items-center justify-center rounded-full bg-beige text-[10px] md:min-h-11 md:text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
               Sold out
             </span>
           ) : singleChoice ? (
-            <div className="grid grid-cols-2 gap-1.5 md:gap-2">
+            <div className="catalog-card-actions">
               <button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!canAct}
-                className="tap-feedback min-h-9 rounded-full bg-espresso px-1 md:min-h-11 md:px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-maroon disabled:opacity-60 md:text-[11px]"
+                className="tap-feedback min-h-9 min-w-0 rounded-full bg-maroon px-1.5 py-1.5 text-[11px] font-semibold leading-tight text-white transition-colors hover:bg-maroon-dark disabled:opacity-60 sm:min-h-10 sm:text-xs"
               >
                 Add to Cart
               </button>
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={!canAct}
-                className="tap-feedback min-h-9 rounded-full bg-gold px-1 md:min-h-11 md:px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-espresso transition-colors hover:bg-gold-light disabled:opacity-60 md:text-[11px]"
+              <Link
+                href={href}
+                onClick={rememberScroll}
+                aria-label={`Buy ${product.name} — view product details`}
+                className="tap-feedback flex min-h-9 min-w-0 items-center justify-center rounded-full bg-gold px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight text-espresso transition-colors hover:bg-gold-light sm:min-h-10 sm:text-xs"
               >
                 Buy Now
-              </button>
+              </Link>
             </div>
           ) : (
             <Link
               href={href}
               onClick={rememberScroll}
-              className="tap-feedback flex min-h-9 items-center justify-center rounded-full bg-espresso px-3 text-[10px] md:min-h-11 md:text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-maroon"
+              className="tap-feedback flex min-h-9 items-center justify-center rounded-full bg-maroon px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight text-white transition-colors hover:bg-maroon-dark sm:min-h-10 sm:text-xs"
             >
               Choose Options
             </Link>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

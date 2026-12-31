@@ -14,63 +14,49 @@ interface ProductCardSkeletonProps {
 
 export function ProductCardSkeleton({ className = '' }: ProductCardSkeletonProps) {
   return (
-    <div className={`flex h-full flex-col overflow-hidden bg-white ${className}`}>
+    <div className={`catalog-product-card flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-white ring-1 ring-gold-deep/20 ${className}`}>
       <div className="shimmer aspect-[4/5] w-full" aria-hidden="true" />
 
-      <div className="flex flex-grow flex-col gap-2 px-2.5 py-3 md:p-5">
+      <div className="flex flex-grow flex-col gap-1.5 p-2 sm:px-2.5 lg:px-3">
         <div className="shimmer h-2.5 w-1/3" aria-hidden="true" />
         <div className="shimmer h-4 w-4/5" aria-hidden="true" />
-        <div className="shimmer mt-2 h-4 w-1/2 md:mt-4" aria-hidden="true" />
+        <div className="shimmer h-3 w-1/2" aria-hidden="true" />
+        <div className="catalog-card-actions mt-1">
+          <div className="shimmer h-9 rounded-full" aria-hidden="true" />
+          <div className="shimmer h-9 rounded-full" aria-hidden="true" />
+        </div>
       </div>
     </div>
   );
 }
 
-function SectionHeading({
-  eyebrow,
-  title,
-  subtitle,
-  headingId,
-}: {
+function SectionHeading({ eyebrow, title, headingId }: {
   eyebrow: string;
   title: string;
-  subtitle: string;
   headingId: string;
 }) {
   return (
-    <div className="mb-8 text-center md:mb-12">
-      <span className="mb-3 block font-body text-[10px] uppercase tracking-[0.28em] text-gold-deep md:text-xs">
-        {eyebrow}
-      </span>
-
-      <h2
-        id={headingId}
-        className="font-heading text-2xl text-charcoal md:text-5xl lg:text-6xl"
-      >
-        {title}
-      </h2>
-
-      <div className="divider-gold mx-auto mt-4 w-20 md:mt-5 md:w-24" />
-
-      <p className="mx-auto mt-4 max-w-xl font-subheading text-base italic text-ink-soft md:text-xl">
-        {subtitle}
-      </p>
+    <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 md:mb-6">
+      <div>
+        <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-gold-deep md:text-xs">{eyebrow}</span>
+        <h2 id={headingId} className="mt-1 font-heading text-2xl leading-tight text-ink md:text-4xl">{title}</h2>
+      </div>
+      <div className="shimmer h-11 w-20 rounded-full" aria-hidden="true" />
     </div>
   );
 }
 
 export function FeaturedCollectionSkeleton() {
   return (
-    <section className="bg-ivory py-10 md:py-16 lg:py-24" aria-hidden="true">
+    <section className="bg-ivory py-6 md:py-10 lg:py-12" aria-hidden="true">
       <div className="luxury-container">
         <SectionHeading
           headingId="featured-heading-skeleton"
           eyebrow="Curated for You"
-          title="Featured Collection"
-          subtitle="Handpicked masterpieces that define the art of Lucknowi Chikankari"
+          title="Featured"
         />
 
-        <div className="grid grid-cols-2 gap-x-2.5 gap-y-5 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4 lg:gap-6">
+        <div className="catalog-product-grid">
           {Array.from({ length: 4 }).map((_, index) => (
             <ProductCardSkeleton key={index} />
           ))}
@@ -82,16 +68,15 @@ export function FeaturedCollectionSkeleton() {
 
 export function NewArrivalsSkeleton() {
   return (
-    <section className="bg-cream py-10 md:py-16 lg:py-24" aria-hidden="true">
+    <section className="bg-cream py-6 md:py-10 lg:py-12" aria-hidden="true">
       <div className="luxury-container">
         <SectionHeading
           headingId="new-arrivals-heading-skeleton"
           eyebrow="Just Arrived"
           title="New Arrivals"
-          subtitle="Fresh silhouettes inspired by Mughal gardens and Lucknowi heritage."
         />
 
-        <div className="grid grid-cols-2 gap-x-2.5 gap-y-5 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-6 lg:gap-6">
+        <div className="catalog-product-grid">
           {Array.from({ length: 6 }).map((_, index) => (
             <ProductCardSkeleton key={index} />
           ))}
@@ -103,16 +88,15 @@ export function NewArrivalsSkeleton() {
 
 export function BestSellersSkeleton() {
   return (
-    <section className="bg-cream py-10 md:py-16 lg:py-24" aria-hidden="true">
+    <section className="bg-cream py-6 md:py-10 lg:py-12" aria-hidden="true">
       <div className="luxury-container">
         <SectionHeading
           headingId="bestsellers-heading-skeleton"
           eyebrow="Most Loved"
           title="Best Sellers"
-          subtitle="The most cherished handcrafted pieces from our collection."
         />
 
-        <div className="grid grid-cols-2 gap-x-2.5 gap-y-5 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4 lg:gap-6">
+        <div className="catalog-product-grid">
           {Array.from({ length: 4 }).map((_, index) => (
             <ProductCardSkeleton key={index} />
           ))}

@@ -1,12 +1,11 @@
 'use client';
 
-import { getCategoryPlaceholder } from '@/lib/utils';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 
-import ProductImage from '@/components/ui/ProductImage';
+import ProductCard from '@/components/product/ProductCard';
 
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { ProductCardSkeleton } from '@/components/home/HomeSectionSkeletons';
@@ -27,7 +26,7 @@ import {
   clearRecentSearches,
   getRecentSearches,
 } from '@/lib/search-history';
-import { formatPrice, highlightSegments } from '@/lib/utils';
+import { highlightSegments } from '@/lib/utils';
 
 import type { Category, Product } from '@/types';
 
@@ -84,16 +83,6 @@ function updateRecentSearch(term: string) {
   const updated = addRecentSearch(term);
   notifyRecentSearchesChanged();
   return updated;
-}
-
-function getProductImage(product: Product) {
-  const image = product.images?.[0];
-
-  if (!image || image.includes('picsum.photos')) {
-    return getCategoryPlaceholder(product.category);
-  }
-
-  return image;
 }
 
 /** Renders text with the matching portion of `query` visually highlighted. */
@@ -398,7 +387,7 @@ export default function SearchPage() {
                 </div>
               </div>
             ) : isLoading ? (
-              <div className="grid grid-cols-2 gap-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+              <div className="catalog-product-grid">
                 {Array.from({ length: 8 }).map((_, index) => (
                   <ProductCardSkeleton key={index} />
                 ))}
@@ -609,54 +598,10 @@ export default function SearchPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+                  <div className="catalog-product-grid">
                     {filteredProducts.map((product, index) => (
-                      <article key={product.id} className="group">
-                        <Link
-                          href={`/product/${product.slug}`}
-                          className="block"
-                          aria-label={`View ${product.name}`}
-                        >
-                          <div className="relative aspect-[3/4] overflow-hidden bg-cream">
-                            <ProductImage
-                              src={getProductImage(product)}
-                              alt={product.name}
-                              fill
-                              priority={index < 2}
-                              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                              className="object-cover transition-transform duration-700 group-hover:scale-105"
-                            />
-                          </div>
-
-                          <div className="pt-4">
-                            <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.24em] text-gold-deep">
-                              {product.fabric}
-                            </p>
-
-                            <h3 className="font-heading text-lg leading-snug text-charcoal transition-colors duration-300 group-hover:text-maroon sm:text-xl">
-                              <HighlightedText text={product.name} query={query} />
-                            </h3>
-
-                            <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">
-                              {product.shortDescription}
-                            </p>
-
-                            <div className="mt-3 flex items-center gap-3">
-                              <span className="text-sm font-medium text-charcoal">
-                                {product.hasPriceRange
-                                  ? `From ${formatPrice(product.minPrice)}`
-                                  : formatPrice(product.minPrice)}
-                              </span>
-
-                              {product.compareAtPrice && (
-                                <span className="text-xs text-ink-muted line-through">
-                                  {formatPrice(product.compareAtPrice)}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </Link>
-                      </article>
+                      <ProductCard key={product.id} product={product} priority={index < 2}
+                        titleContent={<HighlightedText text={product.name} query={query} />} />
                     ))}
                   </div>
                 )}

@@ -1,4 +1,3 @@
-import Reveal from '@/components/motion/Reveal';
 import ProductCard from '@/components/product/ProductCard';
 import type { Product } from '@/types';
 
@@ -10,14 +9,14 @@ export default function RelatedProducts({ products }: RelatedProductsProps) {
   if (products.length === 0) return null;
 
   return (
-    <section className="section-padding bg-ivory">
+    <section className="bg-ivory py-6 md:py-12">
       <div className="luxury-container">
-        <div className="mb-10 flex flex-col gap-3 sm:mb-14">
+        <div className="mb-4 flex flex-col gap-2 sm:mb-6">
           <p className="text-xs font-medium uppercase tracking-[0.28em] text-gold-deep">
             You May Also Like
           </p>
 
-          <h2 className="font-heading text-4xl text-charcoal sm:text-5xl">
+          <h2 className="font-heading text-2xl text-charcoal sm:text-4xl">
             Related Pieces
           </h2>
 
@@ -27,11 +26,9 @@ export default function RelatedProducts({ products }: RelatedProductsProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-2 gap-y-3.5 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((product, index) => (
-            <Reveal key={product.id} delay={Math.min(index * 0.06, 0.3)}>
-              <ProductCard product={product} />
-            </Reveal>
+        <div className="catalog-product-grid">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       </div>

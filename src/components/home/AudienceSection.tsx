@@ -2,7 +2,6 @@ import Link from 'next/link';
 
 import ProductCard from '@/components/product/ProductCard';
 import AudienceBanner from '@/components/audience/AudienceBanner';
-import { StaggerGroup, StaggerItem } from '@/components/motion/Stagger';
 import { createClient } from '@/lib/supabase/server';
 import { fetchProductsByAudience } from '@/lib/data/products';
 import { getAudienceContent } from '@/lib/audience-content';
@@ -31,13 +30,11 @@ export default async function AudienceSection({ audience, limit = 6 }: Props) {
         <AudienceBanner content={content} headingId={headingId} />
         {hasProducts && (
           <div>
-            <StaggerGroup className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
+            <div className="catalog-product-grid">
               {products.map((product) => (
-                <StaggerItem key={product.id} className="min-w-0">
-                  <ProductCard product={product} />
-                </StaggerItem>
+                <ProductCard key={product.id} product={product} />
               ))}
-            </StaggerGroup>
+            </div>
             <div className="mt-5 flex justify-center">
               <Link href={content.path} className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-5 text-sm font-medium ${content.dark ? 'border-gold-light text-gold-light hover:bg-gold-light hover:text-espresso' : 'border-gold-deep text-ink hover:bg-gold-deep hover:text-white'}`}>
                 View all {content.title} <span aria-hidden="true">→</span>
