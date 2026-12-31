@@ -22,6 +22,7 @@
    which pulls in `next/headers`).
    ============================================ */
 
+import { customerNetSpend, isOperationalOrder } from '@/lib/admin/order-reporting';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import type { DbAddress } from '@/types/database';
 
@@ -82,7 +83,7 @@ export async function listCustomers(filters: CustomerListFilters = {}): Promise<
     .select(
       `
       id, display_name, phone, is_active, created_at,
-      orders(total)
+      orders(total, payment_provider, payment_status, refunds(amount, status))
     `,
       { count: 'exact' }
     )
@@ -111,7 +112,7 @@ export async function listCustomers(filters: CustomerListFilters = {}): Promise<
     phone: string | null;
     is_active: boolean;
     created_at: string;
-    orders: { total: number }[];
+    orders: { total: number; payment_provider: string; payment_status: string; refunds: { amount: number; status: string }[] }[];
   };
 
   const rows: CustomerListRow[] = ((data ?? []) as unknown as RawRow[]).map((row) => ({
@@ -120,8 +121,8 @@ export async function listCustomers(filters: CustomerListFilters = {}): Promise<
     phone: row.phone,
     isActive: row.is_active,
     createdAt: row.created_at,
-    orderCount: row.orders.length,
-    totalSpent: row.orders.reduce((sum, o) => sum + Number(o.total), 0),
+    orderCount: row.orders.filter(isOperationalOrder).length,
+    totalSpent: row.orders.reduce((sum, o) => sum + customerNetSpend(o), 0),
   }));
 
   return {
@@ -179,7 +180,7 @@ export async function getCustomerDetail(id: string): Promise<{
   const [ordersResult, addressesResult] = await Promise.all([
     supabase
       .from('orders')
-      .select('id, order_number, status, total, placed_at, shipping_address')
+      .select('id, order_number, status, total, placed_at, shipping_address, payment_provider, payment_status, refunds(amount, status)')
       .eq('user_id', id)
       .order('placed_at', { ascending: false }),
     supabase
@@ -203,10 +204,14 @@ export async function getCustomerDetail(id: string): Promise<{
     total: number;
     placed_at: string;
     shipping_address: Record<string, unknown> | null;
+    payment_provider: string;
+    payment_status: string;
+    refunds: { amount: number; status: string }[];
   };
 
   const orderRows = (ordersResult.data ?? []) as unknown as OrderRow[];
-  const totalSpent = orderRows.reduce((sum, o) => sum + Number(o.total), 0);
+  const realOrders = orderRows.filter(isOperationalOrder);
+  const totalSpent = realOrders.reduce((sum, o) => sum + customerNetSpend(o), 0);
 
   // Best-effort email: most recent order's shipping address snapshot.
   const email =
@@ -230,9 +235,9 @@ export async function getCustomerDetail(id: string): Promise<{
       email,
       isActive: profileRow.is_active,
       createdAt: profileRow.created_at,
-      totalOrders: orderRows.length,
+      totalOrders: realOrders.length,
       totalSpent,
-      recentOrders: orderRows.slice(0, RECENT_ORDERS_LIMIT).map((o) => ({
+      recentOrders: realOrders.slice(0, RECENT_ORDERS_LIMIT).map((o) => ({
         id: o.id,
         orderNumber: o.order_number,
         status: o.status,

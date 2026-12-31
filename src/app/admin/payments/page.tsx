@@ -49,7 +49,7 @@ export default async function AdminPaymentsPage() {
           </p>
         </div>
         <Link
-          href="/admin/orders"
+          href="/admin/orders?scope=all"
           className="rounded-md border border-maroon px-4 py-2 text-xs font-medium text-maroon hover:bg-maroon hover:text-ivory transition-colors"
         >
           View All Orders
@@ -169,7 +169,7 @@ export default async function AdminPaymentsPage() {
                     </td>
                     <td className="py-3 text-xs text-ink-muted">
                       {r.error_message ?? '—'}
-                      {r.status === 'processing' && !r.razorpay_refund_id && (
+                      {r.status === 'processing' && (
                         <PaymentSyncButton refundId={r.id} />
                       )}
                     </td>

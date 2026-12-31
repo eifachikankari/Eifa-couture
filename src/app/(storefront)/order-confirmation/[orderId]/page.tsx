@@ -438,7 +438,7 @@ function ScopedOrderConfirmation({ orderId }: { orderId: string }) {
                     </div>
 
                     <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ink-muted">
-                      Placed on {formatOrderDate(order.placedAt)}
+                      Created on {formatOrderDate(order.placedAt)}
                     </p>
 
                     {order.paymentProvider === 'razorpay' && (
@@ -524,18 +524,18 @@ function ScopedOrderConfirmation({ orderId }: { orderId: string }) {
 
                     <h1 className="mt-4 font-heading text-3xl text-charcoal sm:text-4xl">
                       {paymentState === 'pending' && 'Your Payment Is Still Pending'}
-                      {paymentState === 'failed' && 'Your Payment Did Not Go Through'}
-                      {paymentState === 'cancelled' && 'This Order Was Cancelled'}
+                      {paymentState === 'failed' && 'Payment Was Not Confirmed'}
+                      {paymentState === 'cancelled' && 'This Checkout Was Cancelled'}
                     </h1>
 
                     <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-ink-muted sm:text-base">
                       {paymentState === 'pending' &&
-                        "We placed your order but haven't received your payment yet. Complete payment now to confirm it — nothing will be charged twice."}
+                        "Your checkout is reserved but your order is not confirmed. Complete payment to confirm it; if you were already charged, check the payment status before retrying."}
                       {paymentState === 'failed' &&
                         "We couldn't confirm payment for this order. This can happen if the payment was declined or the connection dropped mid-way. Check your payment account before retrying; a delayed confirmation is possible."}
                       {paymentState === 'cancelled' &&
                         (order.cancelledBy === 'customer' || order.cancelledBy === 'admin'
-                          ? 'This order was cancelled. If a payment is confirmed later, it will be reconciled. You can place a new order.'
+                          ? 'This checkout was cancelled before payment was confirmed. If a payment arrives later, it will be reconciled. No new order has been confirmed.'
                           : 'This order was cancelled before payment was completed and any reserved stock has been released. Please place a new order if the items are still available.')}
                     </p>
 
@@ -546,7 +546,7 @@ function ScopedOrderConfirmation({ orderId }: { orderId: string }) {
                     </div>
 
                     <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ink-muted">
-                      Placed on {formatOrderDate(order.placedAt)}
+                      Checkout started on {formatOrderDate(order.placedAt)}
                     </p>
 
                     {retryError && (

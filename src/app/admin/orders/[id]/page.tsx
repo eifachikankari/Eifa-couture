@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import OrderStatusUpdate from '@/components/admin/orders/OrderStatusUpdate';
 import OrderTimeline from '@/components/admin/orders/OrderTimeline';
+import PaymentSyncButton from '@/components/admin/orders/PaymentSyncButton';
 import RefundPanel from '@/components/admin/orders/RefundPanel';
 import ReturnsPanel from '@/components/admin/orders/ReturnsPanel';
 import ShippingPanel from '@/components/admin/orders/ShippingPanel';
@@ -54,6 +55,11 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
     notFound();
   }
 
+  const unpaidCheckout = order.paymentProvider === 'razorpay' &&
+    (order.paymentStatus === 'pending' || order.paymentStatus === 'failed');
+  const pendingRefund = order.refunds.some((r) => r.status === 'processing');
+  const cancelledRefundIncomplete = order.status === 'cancelled' &&
+    (order.paymentStatus === 'paid' || order.paymentStatus === 'partially_refunded');
   const hasStuckPreparation =
     order.paymentProvider === 'razorpay' &&
     order.paymentStatus === 'pending' &&
@@ -64,15 +70,20 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link href="/admin/orders" className="text-sm text-ink-muted hover:text-maroon">
+          <Link href={unpaidCheckout ? '/admin/orders?scope=attempts' : '/admin/orders'} className="text-sm text-ink-muted hover:text-maroon">
             ← Orders
           </Link>
           <h1 className="font-heading text-3xl text-maroon mt-1">{order.orderNumber}</h1>
-          <p className="text-ink-muted mt-1">Placed {formatDate(order.placedAt, 'long')}</p>
+          <p className="text-ink-muted mt-1">{unpaidCheckout ? 'Checkout started' : 'Created'} {formatDate(order.placedAt, 'long')}</p>
         </div>
-        <OrderStatusUpdate orderId={order.id} currentStatus={order.status} />
+        <OrderStatusUpdate orderId={order.id} currentStatus={order.status} unpaidCheckout={unpaidCheckout} />
       </div>
 
+      {unpaidCheckout && <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Unpaid checkout — not a confirmed order. Do not fulfill before payment is verified.</p>}
+      {cancelledRefundIncomplete && <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        {pendingRefund ? 'Order cancelled — refund still processing. Do not fulfill or start a duplicate refund.'
+          : 'Order cancelled — refund is not complete. Review the refund records and payment provider.'}
+      </p>}
       {order.needsStockReview && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <strong className="font-medium">Stock review required:</strong> A payment arrived after
@@ -138,9 +149,11 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
             </div>
           </section>
 
-          {order.paymentAttempts.length > 0 && (
+          {(order.paymentAttempts.length > 0 || order.paymentProvider === 'razorpay') && (
             <section className="rounded-lg border border-charcoal/10 bg-ivory p-5">
               <h2 className="font-heading text-lg text-maroon mb-4">Payment Attempts</h2>
+              {order.paymentAttempts.length === 0 && <p className="mb-3 text-xs text-ink-muted">No gateway attempt has been recorded. An unpaid or cancelled checkout does not by itself prove a provider decline.</p>}
+              {order.paymentProvider === 'razorpay' && <PaymentSyncButton orderId={order.id} />}
               <div className="divide-y divide-charcoal/5">
                 {order.paymentAttempts.map((attempt) => (
                   <div
@@ -149,16 +162,20 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-all font-medium text-charcoal">
-                        {attempt.razorpayPaymentId}
+                        Payment attempt
                       </p>
+                      <details className="text-xs text-ink-muted">
+                        <summary className="cursor-pointer">Technical details</summary>
+                        <p className="break-all">Payment reference: {attempt.razorpayPaymentId}</p>
+                      </details>
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {formatPrice(attempt.amountPaise / 100)} ·{' '}
                         {attempt.paymentMethod ? attempt.paymentMethod.replace(/_/g, ' ') : 'method unknown'} ·{' '}
                         via {attempt.source} · {formatDate(attempt.lastEventAt, 'long')}
                       </p>
-                      {(attempt.errorCode || attempt.errorReason) && (
+                      {attempt.status === 'failed' && (attempt.errorCode || attempt.errorReason) && (
                         <p className="mt-0.5 text-xs text-red-700">
-                          {[attempt.errorCode, attempt.errorReason].filter(Boolean).join(' — ')}
+                          {attempt.errorReason ? attempt.errorReason.replace(/_/g, ' ') : 'Provider reported a failed payment attempt.'}
                         </p>
                       )}
                     </div>
@@ -241,12 +258,13 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
             </section>
           )}
 
-          <ShippingPanel orderId={order.id} />
+          {!unpaidCheckout && !(pendingRefund && order.refundableAmount === 0) && order.status !== 'cancelled' && <ShippingPanel orderId={order.id} />}
 
           <ReturnsPanel returns={returns} />
 
           <OrderTimeline
             status={order.status}
+            unpaidCheckout={unpaidCheckout}
             placedAt={order.placedAt}
             updatedAt={order.updatedAt}
             history={history}
@@ -284,24 +302,15 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">Status</span>
                 <span className="capitalize text-charcoal">
-                  {order.paymentStatus.replace(/_/g, ' ')}
+                  {order.paymentStatus === 'failed' && order.status === 'cancelled' ? 'Unpaid' : order.paymentStatus.replace(/_/g, ' ')}{pendingRefund && ' — refund in progress'}
                 </span>
               </div>
-              {order.paymentProviderRef && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-ink-muted">Order Ref</span>
-                  <span className="break-all text-right text-charcoal">
-                    {order.paymentProviderRef}
-                  </span>
-                </div>
-              )}
-              {order.razorpayPaymentId && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-ink-muted">Payment ID</span>
-                  <span className="break-all text-right text-charcoal">
-                    {order.razorpayPaymentId}
-                  </span>
-                </div>
+              {(order.paymentProviderRef || order.razorpayPaymentId) && (
+                <details className="pt-2 text-xs text-ink-muted">
+                  <summary className="cursor-pointer text-maroon">Technical payment details</summary>
+                  {order.paymentProviderRef && <p className="mt-1 break-all">Gateway order reference: {order.paymentProviderRef}</p>}
+                  {order.razorpayPaymentId && <p className="mt-1 break-all">Payment reference: {order.razorpayPaymentId}</p>}
+                </details>
               )}
             </div>
           </section>
@@ -314,6 +323,7 @@ export default async function AdminOrderDetailPage({ params }: OrderDetailPagePr
             razorpayPaymentId={order.razorpayPaymentId}
             refundableAmount={order.refundableAmount}
             refunds={order.refunds}
+            refundsUnavailable={order.refundsUnavailable}
           />
         </div>
       </div>

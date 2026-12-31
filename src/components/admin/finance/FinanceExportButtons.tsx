@@ -4,7 +4,7 @@ interface FinanceExportButtonsProps {
 
 const EXPORTS: { type: 'revenue' | 'orders' | 'refunds'; label: string }[] = [
   { type: 'revenue', label: 'Revenue Report (CSV)' },
-  { type: 'orders', label: 'Orders Report (CSV)' },
+  { type: 'orders', label: 'Checkout Records Report (CSV)' },
   { type: 'refunds', label: 'Refund Report (CSV)' },
 ];
 

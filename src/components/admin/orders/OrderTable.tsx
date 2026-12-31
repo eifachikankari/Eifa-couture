@@ -95,7 +95,7 @@ export default function OrderTable({ rows, totalCount, page, pageSize, currentPa
     },
     {
       key: 'placed_at',
-      header: 'Placed',
+      header: currentParams.scope === 'attempts' ? 'Started' : 'Created',
       render: (row) => formatDate(row.placedAt, 'short'),
     },
     {
@@ -119,10 +119,10 @@ export default function OrderTable({ rows, totalCount, page, pageSize, currentPa
       render: (row) => (
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
-            PAYMENT_BADGE_CLASSES[row.paymentStatus] ?? 'bg-charcoal/10 text-ink-muted'
+            row.refundState !== 'none' ? 'bg-amber-100 text-amber-800' : PAYMENT_BADGE_CLASSES[row.paymentStatus] ?? 'bg-charcoal/10 text-ink-muted'
           }`}
         >
-          {row.paymentStatus}
+          {row.refundState === 'needs_review' ? 'Refund needs review' : row.refundState === 'processing' ? 'Refund processing' : row.paymentStatus === 'failed' && row.status === 'cancelled' ? 'Unpaid' : row.paymentStatus.replace(/_/g, ' ')}
         </span>
       ),
     },
@@ -143,6 +143,15 @@ export default function OrderTable({ rows, totalCount, page, pageSize, currentPa
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {([['confirmed', 'Confirmed / paid orders'], ['attempts', 'Unpaid checkouts'], ['all', 'All records']] as const).map(([scope, label]) => (
+          <button key={scope} type="button" onClick={() => updateParams({ scope, payment: null, status: null })}
+            aria-pressed={currentParams.scope === scope}
+            className={`rounded-md border px-3 py-2 text-sm ${currentParams.scope === scope ? 'bg-maroon text-ivory border-maroon' : 'border-charcoal/15 text-charcoal'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-charcoal/10 bg-ivory p-4">
         <form onSubmit={handleSearchSubmit} className="min-w-[220px] flex-1">
           <TextField
@@ -166,7 +175,10 @@ export default function OrderTable({ rows, totalCount, page, pageSize, currentPa
           <SelectField
             label="Payment"
             value={currentParams.payment ?? ''}
-            onChange={(e) => updateParams({ payment: e.target.value || null })}
+            onChange={(e) => updateParams({
+              payment: e.target.value || null,
+              scope: e.target.value === 'pending' || e.target.value === 'failed' ? 'attempts' : e.target.value ? 'confirmed' : currentParams.scope ?? 'confirmed',
+            })}
             options={PAYMENT_FILTER_OPTIONS}
           />
         </div>

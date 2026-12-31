@@ -15,13 +15,14 @@ export async function recordRefundResult(
       p_reconciliation_status: 'needs_reconciliation',
       p_reason: 'Provider refund response did not match requested amount or ID.',
       p_provider_status: result.status ?? null,
-      p_razorpay_refund_id: result.razorpayRefundId ?? null,
+      // Do not attach an unverified provider reference to this refund.
+      p_razorpay_refund_id: null,
     });
     throw new Error('Refund requires reconciliation.');
   }
 
   if (result.status !== 'processed' && result.status !== 'failed') {
-    const { error } = await service
+    const { data, error } = await service
       .from('refunds')
       .update({
         razorpay_refund_id: result.razorpayRefundId,
@@ -29,7 +30,8 @@ export async function recordRefundResult(
         updated_at: new Date().toISOString(),
       })
       .eq('id', refundId)
-      .eq('status', 'processing');
+      .eq('status', 'processing')
+      .select('status');
 
     if (error) {
       await service.rpc('flag_refund_reconciliation', {
@@ -42,6 +44,14 @@ export async function recordRefundResult(
       throw new Error('Refund requires reconciliation.');
     }
 
+    if (!data?.length) {
+      // A webhook may already have finalized it while the provider response was in flight.
+      const current = await service.from('refunds').select('status').eq('id', refundId).maybeSingle();
+      if (current.error || !current.data) throw new Error('Refund requires reconciliation.');
+      if (current.data.status === 'processed' || current.data.status === 'failed') {
+        return { status: current.data.status, data: { already_processed: true } };
+      }
+    }
     return { status: 'processing' as const, data: null };
   }
 
@@ -63,7 +73,7 @@ export async function recordRefundResult(
     throw new Error('Refund requires reconciliation.');
   }
 
-  if (!data.already_processed && !data.reversed) {
+  if (!data.already_processed && !data.reversed && !data.cancelled_refund_failed) {
     await service
       .from('refunds')
       .update({

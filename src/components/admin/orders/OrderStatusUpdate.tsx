@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { SelectField, TextareaField } from '@/components/admin/FormField';
+import { orderTransitionMessage } from '@/lib/admin/order-status-copy';
 import { ORDER_STATUS_OPTIONS } from '@/lib/admin/orders-types';
 import { updateOrderStatus } from '@/lib/admin/orders-actions';
 import { canAdminTransition } from '@/lib/order-policy';
@@ -14,9 +15,11 @@ const RESTOCK_STATUSES: OrderStatus[] = ['cancelled'];
 export default function OrderStatusUpdate({
   orderId,
   currentStatus,
+  unpaidCheckout = false,
 }: {
   orderId: string;
   currentStatus: OrderStatus;
+  unpaidCheckout?: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<OrderStatus>(currentStatus);
@@ -32,7 +35,7 @@ export default function OrderStatusUpdate({
     const { error: updateError } = await updateOrderStatus(orderId, next, status, noteText);
 
     if (updateError) {
-      setError(updateError);
+      setError(orderTransitionMessage(updateError));
       setIsSaving(false);
       return;
     }
@@ -45,11 +48,11 @@ export default function OrderStatusUpdate({
   }
 
   async function handleChange(next: OrderStatus) {
-    if (next === status) return;
+    if (next === status || (unpaidCheckout && next !== 'cancelled')) return;
 
     if (
       RESTOCK_STATUSES.includes(next) &&
-      !confirm(`Set status to "${next.replace(/_/g, ' ')}"? Unpaid reservations will be released. Paid orders must be refunded first; stock is restored only where safe.`)
+      !confirm(`Set status to "${next.replace(/_/g, ' ')}"? Unpaid reservations will be released. Paid orders need a completed full refund or a full refund acknowledged by Razorpay and still processing. Stock is restored only where safe.`)
     ) {
       return;
     }
@@ -67,7 +70,7 @@ export default function OrderStatusUpdate({
         value={pendingStatus ?? status}
         disabled={isSaving}
         onChange={(e) => handleChange(e.target.value as OrderStatus)}
-        options={ORDER_STATUS_OPTIONS.filter((o) => o.value === status || canAdminTransition(status, o.value))}
+        options={ORDER_STATUS_OPTIONS.filter((o) => o.value === status || (canAdminTransition(status, o.value) && (!unpaidCheckout || o.value === 'cancelled')))}
       />
       {error && <p className="text-xs text-red-600">{error}</p>}
 

@@ -5,6 +5,7 @@
    this file must only be imported from Server Components.
    ============================================ */
 
+import { CONFIRMED_ORDER_FILTER } from '@/lib/admin/order-reporting';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import type {
   DbOrder,
@@ -53,7 +54,7 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
   let query = supabase
     .from('orders')
     .select(
-      'id, order_number, status, payment_status, payment_provider, total, placed_at, shipping_address, order_items ( quantity )',
+      'id, order_number, status, payment_status, payment_provider, total, placed_at, shipping_address, order_items ( quantity ), refunds ( status, reconciliation_status, provider_status, razorpay_refund_id )',
       { count: 'exact' }
     );
 
@@ -65,6 +66,11 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
   }
   if (filters.status) {
     query = query.eq('status', filters.status);
+  }
+  if (filters.scope === 'attempts') {
+    query = query.eq('payment_provider', 'razorpay').in('payment_status', ['pending', 'failed']);
+  } else if (filters.scope === 'confirmed') {
+    query = query.or(CONFIRMED_ORDER_FILTER);
   }
   if (filters.paymentStatus) {
     query = query.eq('payment_status', filters.paymentStatus);
@@ -96,6 +102,7 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
     | 'shipping_address'
   > & {
     order_items: { quantity: number }[];
+    refunds: { status: string; reconciliation_status: string; provider_status: string | null; razorpay_refund_id: string | null }[];
   };
 
   const rows: OrderListRow[] = ((data ?? []) as unknown as RawRow[]).map((row) => {
@@ -110,6 +117,8 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
       orderNumber: row.order_number,
       status: row.status,
       paymentStatus: row.payment_status,
+      refundState: row.refunds?.some((r) => r.reconciliation_status === 'needs_reconciliation' || r.reconciliation_status === 'external_mismatch' || (r.status === 'processing' && (!r.razorpay_refund_id || r.provider_status !== 'pending')))
+        ? 'needs_review' : row.refunds?.some((r) => r.status === 'processing') ? 'processing' : 'none',
       paymentMethod: row.payment_provider,
       total: Number(row.total),
       placedAt: row.placed_at,
@@ -160,7 +169,7 @@ export async function getOrderById(orderId: string): Promise<{
   const row = data as unknown as Row;
   const address = row.shipping_address as Record<string, unknown>;
 
-  const [{ data: refundRows }, { data: attemptRows }, { data: disputeRows }] = await Promise.all([
+  const [{ data: refundRows, error: refundError }, { data: attemptRows }, { data: disputeRows }] = await Promise.all([
     supabase
       .from('refunds')
       .select(
@@ -261,7 +270,7 @@ export async function getOrderById(orderId: string): Promise<{
     .reduce((sum, r) => sum + r.amount, 0);
 
   const refundableAmount =
-    row.payment_status === 'paid' || row.payment_status === 'partially_refunded'
+    !refundError && (row.payment_status === 'paid' || row.payment_status === 'partially_refunded')
       ? Math.max(Number(row.total) - committedRefundTotal, 0)
       : 0;
 
@@ -305,6 +314,7 @@ export async function getOrderById(orderId: string): Promise<{
         unitPrice: Number(item.unit_price),
       })),
       refunds,
+      refundsUnavailable: Boolean(refundError),
       paymentAttempts,
       disputes,
       refundableAmount,

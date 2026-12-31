@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { logAdminAction } from '@/lib/admin/audit-log';
 import { logPaymentEvent, shortRef } from '@/lib/payment-log';
 import { rateLimit, rateLimitResponseHeaders, RATE_LIMITS } from '@/lib/rate-limit';
-import { createRazorpayRefund, RazorpayRefundError } from '@/lib/razorpay';
+import { assertRazorpayRefundConfigured, createRazorpayRefund, RazorpayRefundError } from '@/lib/razorpay';
 import { recordRefundResult } from '@/lib/refund-result';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -127,6 +127,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: { message: 'Order not found.' } }, { status: 404 });
   }
 
+  try {
+    assertRazorpayRefundConfigured();
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'refund_not_configured', message: 'Refund gateway configuration is unavailable. No refund was sent. Ask the store administrator to verify its server configuration.' } },
+      { status: 503 }
+    );
+  }
+
   const { data: initiated, error: initiateError } = await serviceClient.rpc('initiate_refund', {
     p_order_id: orderId,
     p_amount: amount,
@@ -162,12 +171,21 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     });
   } catch (err) {
     if (err instanceof RazorpayRefundError && err.kind === 'definite_failure') {
-      await serviceClient.rpc('finalize_refund', {
+      const { data: finalized, error: finalizeError } = await serviceClient.rpc('finalize_refund', {
         p_refund_id: refundId,
         p_status: 'failed',
         p_razorpay_refund_id: null,
         p_error_message: err.message.slice(0, 240),
       });
+      if (finalizeError || !finalized) {
+        return NextResponse.json(
+          { error: { message: 'Refund status could not be saved. Check the existing refund before any new request.' } },
+          { status: 503 }
+        );
+      }
+      if (finalized.status === 'processed') {
+        return NextResponse.json({ refundId, status: 'processed', duplicate: true });
+      }
       logPaymentEvent('warn', 'admin_refund_declined', {
         orderId: order.id,
         refundId: shortRef(refundId),
@@ -175,7 +193,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         providerCode: err.providerCode,
       });
       return NextResponse.json(
-        { error: { message: 'The payment provider rejected the refund. Check the amount and payment status before retrying.' } },
+        { error: { code: 'refund_declined', message: err.httpStatus === 401 || err.httpStatus === 403 ? 'Refund rejected by the provider due to authorization. Ask the store administrator to check gateway configuration and permissions.' : `Refund rejected by provider${err.providerCode ? ` (${err.providerCode})` : ''}. Check the payment and refundable balance before retrying.` } },
         { status: 400 }
       );
     }
@@ -216,6 +234,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       razorpayRefundId: razorpayResult.razorpayRefundId,
       status: recorded.status,
     });
+  }
+
+  if (recorded.data?.already_processed) {
+    return NextResponse.json({ refundId, razorpayRefundId: razorpayResult.razorpayRefundId, status: 'processed', duplicate: true });
   }
 
   const result = recorded.data as {

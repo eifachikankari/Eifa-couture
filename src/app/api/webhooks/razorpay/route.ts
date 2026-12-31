@@ -400,7 +400,7 @@ async function handlePaymentEvent(
   // payment.failed: record the failed attempt without cancelling the whole
   // order or wiping its reservation, because another payment attempt on the
   // same order may already be authorized/captured or attempted next.
-  await serviceClient.rpc('record_payment_attempt', {
+  const { error: attemptError } = await serviceClient.rpc('record_payment_attempt', {
     p_order_id: order.id,
     p_razorpay_order_id: razorpayOrderId,
     p_razorpay_payment_id: razorpayPaymentId,
@@ -414,6 +414,10 @@ async function handlePaymentEvent(
     p_source: 'webhook',
   });
 
+  if (attemptError) {
+    await finish('failed', { orderId: order.id, paymentId: razorpayPaymentId, lastError: 'payment_attempt_persist_failed' });
+    return NextResponse.json({ error: 'Payment attempt could not be recorded.' }, { status: 503 });
+  }
   if (!['paid', 'partially_refunded', 'refunded'].includes(order.payment_status)) {
     const reasonText = paymentEntity.error_reason
       ? ` (${paymentEntity.error_reason.replace(/_/g, ' ')})`
@@ -626,7 +630,7 @@ async function handleRefundEvent(
 
   // Clear only an "uncertain outcome" flag, and only when this event settled the refund.
   // External-refund and reversal warnings stay until an admin has looked.
-  if (finalized && !finalized.already_processed && !finalized.reversed) {
+  if (finalized && !finalized.already_processed && !finalized.reversed && !finalized.cancelled_refund_failed) {
     await serviceClient
       .from('refunds')
       .update({

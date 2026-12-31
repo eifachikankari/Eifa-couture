@@ -1,14 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
-import { logAdminAction } from '@/lib/admin/audit-log';
-import { releaseUnsentRefund, runPaymentSync } from '@/lib/payment-sync';
+import { checkExistingRefund, reviewOrderAttempts, runPaymentSync } from '@/lib/payment-sync';
 import { rateLimit, rateLimitResponseHeaders, RATE_LIMITS } from '@/lib/rate-limit';
 import { readBoundedJson } from '@/lib/request-body';
 import { createClient } from '@/lib/supabase/server';
 import type { UserRole } from '@/types/database';
 
-const bodySchema = z.object({ releaseRefundId: z.string().uuid().optional() });
+const bodySchema = z.object({
+  releaseRefundId: z.string().uuid().optional(), // legacy clients: check only
+  checkRefundId: z.string().uuid().optional(),
+  orderId: z.string().uuid().optional(),
+}).refine((v) => [v.releaseRefundId, v.checkRefundId, v.orderId].filter(Boolean).length <= 1);
 const fail = (status: number, message: string) => NextResponse.json({ error: { message } }, { status });
 
 export async function POST(request: NextRequest) {
@@ -38,22 +41,12 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return fail(400, 'Invalid request body.');
 
   try {
-    const { releaseRefundId } = parsed.data;
-    if (!releaseRefundId) return NextResponse.json({ summary: await runPaymentSync() });
-
-    const result = await releaseUnsentRefund(releaseRefundId);
-    if (result.outcome === 'released') {
-      await logAdminAction({
-        action: 'refund',
-        entityType: 'order',
-        entityId: result.orderId,
-        entityLabel: 'Stuck refund',
-        detail: 'Released a refund that Razorpay has no record of',
-        metadata: { refund_id: releaseRefundId },
-      });
-    }
-    return NextResponse.json({ outcome: result.outcome });
+    const { releaseRefundId, checkRefundId, orderId } = parsed.data;
+    if (orderId) return NextResponse.json({ orderReview: await reviewOrderAttempts(orderId) });
+    const refundId = checkRefundId ?? releaseRefundId;
+    if (refundId) return NextResponse.json(await checkExistingRefund(refundId));
+    return NextResponse.json({ summary: await runPaymentSync() });
   } catch {
-    return fail(503, 'Could not check with Razorpay. Nothing was released. Try again shortly.');
+    return fail(503, 'Provider check did not complete. Review the existing records and reload before retrying.');
   }
 }

@@ -11,6 +11,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
+import PaymentSyncButton from '@/components/admin/orders/PaymentSyncButton';
 import { TextField, TextareaField } from '@/components/admin/FormField';
 import type { RefundRecord } from '@/lib/admin/orders-types';
 import { formatDate, formatPrice } from '@/lib/utils';
@@ -25,7 +26,7 @@ function getRefundDisplay(refund: RefundRecord): { label: string; className: str
   }
   if (refund.reconciliationStatus === 'needs_reconciliation') {
     return {
-      label: 'Needs review',
+      label: refund.status === 'failed' ? 'Failed — needs review' : 'Needs review',
       className: 'bg-amber-100 text-amber-900 border border-amber-300',
     };
   }
@@ -46,6 +47,7 @@ interface RefundPanelProps {
   razorpayPaymentId: string | null;
   refundableAmount: number;
   refunds: RefundRecord[];
+  refundsUnavailable: boolean;
 }
 
 export default function RefundPanel({
@@ -56,6 +58,7 @@ export default function RefundPanel({
   razorpayPaymentId,
   refundableAmount,
   refunds,
+  refundsUnavailable,
 }: RefundPanelProps) {
   const router = useRouter();
 
@@ -67,9 +70,17 @@ export default function RefundPanel({
   const [amountInput, setAmountInput] = useState(refundableAmount.toFixed(2));
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const hasProcessing = refunds.some((r) => r.status === 'processing');
+  const committed = refunds.filter((r) => r.status === 'processed' || r.status === 'processing')
+    .reduce((sum, r) => sum + r.amount, 0);
+  const acknowledgedPending = refunds.some((r) => r.status === 'processing' &&
+    r.providerStatus === 'pending' && Boolean(r.razorpayRefundId) &&
+    ['none', 'resolved'].includes(r.reconciliationStatus));
+  const fullRefundPending = hasProcessing && Math.round(committed * 100) >= Math.round(orderTotal * 100);
+
   const hasUnresolved = refunds.some(
     (r) =>
       r.reconciliationStatus === 'needs_reconciliation' ||
@@ -81,7 +92,7 @@ export default function RefundPanel({
     Boolean(razorpayPaymentId) &&
     (paymentStatus === 'paid' || paymentStatus === 'partially_refunded') &&
     refundableAmount > 0 &&
-    !hasProcessing;
+    !hasProcessing && !refundsUnavailable && !locked;
 
   const selectedAmount = refundType === 'full' ? refundableAmount : Number(amountInput);
 
@@ -113,7 +124,7 @@ export default function RefundPanel({
   }
 
   async function executeRefund() {
-    if (inFlight.current) return;
+    if (inFlight.current || !canRefund) return;
     setFormError(null);
     inFlight.current = true;
     setIsSubmitting(true);
@@ -132,6 +143,11 @@ export default function RefundPanel({
       const json = await response.json().catch(() => null);
 
       if (!response.ok) {
+        if ((response.status >= 500 && json?.error?.code !== 'refund_not_configured') ||
+            response.status === 409 || json?.error?.code === 'refund_declined') {
+          setLocked(true);
+          setIsFormOpen(false);
+        }
         setFormError(json?.error?.message ?? 'Could not process the refund. Please try again.');
         setConfirming(false);
         setIsSubmitting(false);
@@ -140,6 +156,8 @@ export default function RefundPanel({
       }
 
       if (json?.status === 'failed') {
+        setLocked(true);
+        setIsFormOpen(false);
         setFormError(
           'The payment provider declined the refund. Refresh the order before starting another attempt.'
         );
@@ -149,11 +167,20 @@ export default function RefundPanel({
         return;
       }
 
+      setLocked(true);
+      if (!['processed', 'processing'].includes(json?.status)) {
+        setFormError('Refund response was incomplete. Reload to check the existing record.');
+      } else {
+        setFormError(json.status === 'processing' ? 'Refund is processing. Check the existing refund below.' : 'Refund recorded. Reload to confirm the updated balance.');
+      }
       setIsFormOpen(false);
       setConfirming(false);
       setIsSubmitting(false);
       router.refresh();
     } catch {
+      setLocked(true);
+      setIsFormOpen(false);
+      router.refresh();
       setFormError(
         'Could not reach the server. Do not start a new refund — refresh to check the current status.'
       );
@@ -181,6 +208,11 @@ export default function RefundPanel({
         )}
       </div>
 
+      {refundsUnavailable && <p role="alert" className="mt-3 text-xs text-red-700">Refund records could not be loaded. Reload before issuing a refund.</p>}
+      {locked && <div role="status" className="mt-3 space-y-2 text-xs text-ink-muted">
+        <p>{formError}</p>
+        <button type="button" className="underline text-maroon" onClick={() => window.location.reload()}>Reload refund status</button>
+      </div>}
       {hasUnresolved && (
         <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
           One or more refunds require reconciliation in the Razorpay dashboard (uncertain outcome,
@@ -191,13 +223,16 @@ export default function RefundPanel({
 
       {!canRefund && !isFormOpen && (
         <p className="mt-2 text-xs text-ink-muted">
-          {paymentProvider !== 'razorpay'
-            ? 'This order was not paid via Razorpay.'
-            : hasProcessing
-              ? 'A refund is currently processing. Wait for confirmation before issuing another.'
-              : paymentStatus !== 'paid' && paymentStatus !== 'partially_refunded'
-                ? 'Only paid orders can be refunded.'
-                : 'This order has already been fully refunded.'}
+          {refundsUnavailable || locked ? 'Refund requests are paused until the status is checked.'
+            : paymentProvider !== 'razorpay' ? 'This order was not paid via Razorpay.'
+            : hasProcessing ? (fullRefundPending && acknowledgedPending && !hasUnresolved
+                ? 'Full refund is processing. Razorpay has acknowledged the request. You can cancel an eligible unshipped order now.'
+                : hasUnresolved ? 'Refund status needs verification. Do not submit another refund.'
+                  : 'A refund request is in progress. Wait for provider confirmation before issuing another.')
+            : paymentStatus === 'refunded' ? 'The full payment has been refunded.'
+            : paymentStatus !== 'paid' && paymentStatus !== 'partially_refunded' ? 'A confirmed payment is required before issuing a refund.'
+            : !razorpayPaymentId ? 'The captured payment reference is unavailable.'
+            : 'No refundable balance is currently available. Review the refund records below.'}
         </p>
       )}
 
@@ -263,7 +298,7 @@ export default function RefundPanel({
                 <button
                   type="button"
                   onClick={executeRefund}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !canRefund}
                   className="rounded-md bg-maroon px-4 py-2 text-xs font-medium text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? 'Processing…' : 'Yes, Issue Refund'}
@@ -282,7 +317,7 @@ export default function RefundPanel({
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !canRefund}
                 className="rounded-md bg-maroon px-4 py-2 text-xs font-medium text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Review Refund
@@ -321,14 +356,23 @@ export default function RefundPanel({
                   </p>
                   <p className="mt-0.5 break-all text-xs text-ink-muted">
                     {formatDate(refund.processedAt ?? refund.createdAt, 'long')}
-                    {refund.razorpayRefundId && <> · {refund.razorpayRefundId}</>}
-                    {refund.providerStatus && <> · Provider: {refund.providerStatus}</>}
+
                   </p>
+                  {refund.status === 'processing' && <div className="mt-2"><PaymentSyncButton refundId={refund.id} /></div>}
+                  {refund.razorpayRefundId && (
+                    <details className="mt-2 text-xs text-ink-muted">
+                      <summary className="cursor-pointer text-maroon">Technical details</summary>
+                      <p className="mt-1 break-all">Refund reference: {refund.razorpayRefundId}</p>
+                    </details>
+                  )}
                   {refund.errorMessage &&
                     (refund.status === 'failed' ||
                       refund.reconciliationStatus === 'needs_reconciliation' ||
                       refund.reconciliationStatus === 'external_mismatch') && (
-                      <p className="mt-0.5 text-xs text-red-700">{refund.errorMessage}</p>
+                      <p className="mt-0.5 text-xs text-red-700">
+                        {refund.status === 'failed' ? 'The refund did not complete. Review the payment provider before retrying.'
+                          : 'The refund outcome requires verification. Check its current status.'}
+                      </p>
                     )}
                 </div>
 

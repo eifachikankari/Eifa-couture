@@ -144,18 +144,43 @@ test('payment behaviour against real handlers', async (t) => {
     assert.equal((await get('orders', stuck.id)).payment_status, 'refunded');
   });
 
-  await t.test('stuck refund is released only when old and unknown to Razorpay', async () => {
+  await t.test('missing provider refund stays reserved; matching result settles it', async () => {
     const order = await paidOrder('pay_z');
     const id = (await start(order, 1000, 'key-release-01')).data.refund_id;
     h.state.razorpay.payments = { fetchMultipleRefund: async () => ({ items: [] }) };
-    assert.equal((await sync.releaseUnsentRefund(id)).outcome, 'not_eligible');
+    assert.equal((await sync.checkExistingRefund(id)).outcome, 'not_found');
     await h.pg.query(`update refunds set created_at = now() - interval '2 hours' where id=$1`, [id]);
     h.state.razorpay.payments = { fetchMultipleRefund: async () => { throw new Error('gateway down'); } };
-    await assert.rejects(sync.releaseUnsentRefund(id));
+    await assert.rejects(sync.checkExistingRefund(id));
     assert.equal((await get('refunds', id)).status, 'processing');
     h.state.razorpay.payments = { fetchMultipleRefund: async () => ({ items: [] }) };
-    assert.equal((await sync.releaseUnsentRefund(id)).outcome, 'released');
-    assert.equal((await start(order, 1000, 'key-release-02')).error, null);
+    assert.equal((await sync.checkExistingRefund(id)).outcome, 'not_found');
+    assert.equal((await get('refunds', id)).status, 'processing');
+    assert.match((await start(order, 1000, 'key-release-02')).error.message, /refund_already_processing/);
+    h.state.razorpay.payments = { fetchMultipleRefund: async () => ({ items: [{ id: 'rfnd_z', status: 'processed', amount: 999, notes: { refund_id: id } }] }) };
+    await assert.rejects(sync.checkExistingRefund(id));
+    assert.equal((await get('refunds', id)).status, 'processing');
+    await h.db.rpc('flag_refund_reconciliation', { p_refund_id: id, p_reconciliation_status: 'needs_reconciliation', p_reason: 'Refund outcome is unknown after gateway error or timeout.' });
+    h.state.razorpay.payments = { fetchMultipleRefund: async () => ({ items: [{ id: 'rfnd_z', status: 'pending', amount: 100000, payment_id: 'pay_z', notes: { refund_id: id } }] }) };
+    assert.equal((await sync.checkExistingRefund(id)).outcome, 'processing');
+    assert.equal((await get('refunds', id)).reconciliation_status, 'resolved');
+    h.state.razorpay.payments = { fetchMultipleRefund: async () => ({ items: [{ id: 'rfnd_z', status: 'processed', amount: 100000, payment_id: 'pay_z', notes: { refund_id: id } }] }) };
+    assert.equal((await sync.checkExistingRefund(id)).outcome, 'processed');
+    assert.equal((await get('orders', order.id)).payment_status, 'refunded');
+  });
+
+  await t.test('old cancelled checkout review records actual failed attempt without changing cancellation', async () => {
+    const order = await h.addOrder({ status: 'cancelled', payment_status: 'failed' });
+    h.state.razorpay.orders = { fetchPayments: async () => ({ items: [
+      { id: 'pay_declined', order_id: order.payment_provider_ref, status: 'failed', amount: 100000, currency: 'INR', error_code: 'BAD_REQUEST_ERROR', error_reason: 'payment_declined' },
+      { id: 'pay_unrelated', order_id: 'order_other', status: 'captured', amount: 100000, currency: 'INR' },
+    ] }) };
+    const result = await sync.reviewOrderAttempts(order.id);
+    assert.equal(result.failed, 1);
+    assert.equal(result.unverified, 1);
+    const [attempt] = await h.rows('select status, error_reason from payment_attempts where order_id=$1', [order.id]);
+    assert.equal(attempt.error_reason, 'payment_declined');
+    assert.equal((await get('orders', order.id)).status, 'cancelled');
   });
 
   await t.test('sync retries an interrupted automatic refund', async () => {

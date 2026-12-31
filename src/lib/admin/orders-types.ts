@@ -41,6 +41,7 @@ export const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string }[] =
 
 export interface OrderListFilters {
   search?: string;
+  scope?: 'confirmed' | 'attempts' | 'all';
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
 
@@ -59,6 +60,7 @@ export interface OrderListRow {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentProvider;
+  refundState: 'none' | 'processing' | 'needs_review';
 
   total: number;
   placedAt: string;
@@ -167,6 +169,7 @@ export interface OrderDetail {
     unitPrice: number;
   }[];
   refunds: RefundRecord[];
+  refundsUnavailable: boolean;
   paymentAttempts: PaymentAttemptRecord[];
   disputes: PaymentDisputeRecord[];
   /** total - sum(processed/processing refund amounts). 0 when there's

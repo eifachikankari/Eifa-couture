@@ -46,26 +46,34 @@ export function loadRazorpayScript(): Promise<boolean> {
   if (window.Razorpay) return Promise.resolve(true);
   if (scriptPromise) return scriptPromise;
 
-  scriptPromise = new Promise((resolve) => {
+  scriptPromise = new Promise<boolean>((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>(
       `script[src="${RAZORPAY_SCRIPT_SRC}"]`
     );
-
-    if (existing) {
-      existing.addEventListener('load', () => resolve(true));
-      existing.addEventListener('error', () => resolve(false));
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = RAZORPAY_SCRIPT_SRC;
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => {
-      scriptPromise = null; // allow a later retry to re-attempt the load
-      resolve(false);
+    const script = existing ?? document.createElement('script');
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      script.removeEventListener('load', loaded);
+      script.removeEventListener('error', failed);
+      if (!ok) script.remove();
+      resolve(ok);
     };
-    document.body.appendChild(script);
+    const loaded = () => finish(Boolean(window.Razorpay));
+    const failed = () => finish(false);
+    const timer = setTimeout(failed, 15_000);
+    script.addEventListener('load', loaded);
+    script.addEventListener('error', failed);
+    if (!existing) {
+      script.src = RAZORPAY_SCRIPT_SRC;
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }).then((ok) => {
+    if (!ok) scriptPromise = null;
+    return ok;
   });
 
   return scriptPromise;
@@ -174,35 +182,39 @@ export function openRazorpayCheckout(params: OpenCheckoutParams): boolean {
     return false;
   }
 
-  const rzp = new window.Razorpay({
-    key: keyId,
-    amount: params.amount,
-    currency: params.currency,
-    name: 'Eifa Couture',
-    description: `Order ${params.orderNumber}`,
-    order_id: params.razorpayOrderId,
-    prefill: {
-      name: params.customerName,
-      email: params.customerEmail,
-      contact: params.customerPhone ?? '',
-    },
-    theme: { color: '#5A0B22' },
-    handler: (response: {
-      razorpay_order_id: string;
-      razorpay_payment_id: string;
-      razorpay_signature: string;
-    }) => {
-      params.onSuccess(response);
-    },
-    modal: {
-      // Checkout.js only fires this when the customer dismisses the
-      // modal themselves — it does NOT fire after `handler` runs.
-      ondismiss: () => {
-        params.onDismiss();
+  try {
+    const rzp = new window.Razorpay({
+      key: keyId,
+      amount: params.amount,
+      currency: params.currency,
+      name: 'Eifa Couture',
+      description: `Order ${params.orderNumber}`,
+      order_id: params.razorpayOrderId,
+      prefill: {
+        name: params.customerName,
+        email: params.customerEmail,
+        contact: params.customerPhone ?? '',
       },
-    },
-  });
+      theme: { color: '#5A0B22' },
+      handler: (response: {
+        razorpay_order_id: string;
+        razorpay_payment_id: string;
+        razorpay_signature: string;
+      }) => {
+        params.onSuccess(response);
+      },
+      modal: {
+        // Checkout.js only fires this when the customer dismisses the
+        // modal themselves — it does NOT fire after `handler` runs.
+        ondismiss: () => {
+          params.onDismiss();
+        },
+      },
+    });
 
-  rzp.open();
-  return true;
+    rzp.open();
+    return true;
+  } catch {
+    return false;
+  }
 }

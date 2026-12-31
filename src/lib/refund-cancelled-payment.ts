@@ -12,7 +12,7 @@
 import { randomUUID } from 'crypto';
 
 import { logPaymentEvent, shortRef } from '@/lib/payment-log';
-import { createRazorpayRefund, RazorpayRefundError } from '@/lib/razorpay';
+import { assertRazorpayRefundConfigured, createRazorpayRefund, RazorpayRefundError } from '@/lib/razorpay';
 import { recordRefundResult } from '@/lib/refund-result';
 import { createServiceClient } from '@/lib/supabase/service';
 
@@ -57,6 +57,7 @@ export async function refundPaymentOnCancelledOrder(params: {
       return existing.data[0].status === 'processed' ? 'initiated' : 'processing';
     }
 
+    assertRazorpayRefundConfigured();
     const amount = Number(order.total);
     const amountInPaise = Math.round(amount * 100);
 
@@ -103,12 +104,17 @@ export async function refundPaymentOnCancelledOrder(params: {
       }
     } catch (err) {
       if (err instanceof RazorpayRefundError && err.kind === 'definite_failure') {
-        await service.rpc('finalize_refund', {
+        const { data: finalized, error: finalizeError } = await service.rpc('finalize_refund', {
           p_refund_id: refundId,
           p_status: 'failed',
           p_razorpay_refund_id: null,
           p_error_message: err.message.slice(0, 240),
         });
+        if (finalizeError || !finalized) {
+          await note('Refund result could not be saved — check the existing refund before retrying.');
+          return 'processing';
+        }
+        if (finalized.status === 'processed') return 'initiated';
         logPaymentEvent('error', 'cancelled_order_refund_declined', {
           orderId: params.orderId,
           refundId: shortRef(refundId),

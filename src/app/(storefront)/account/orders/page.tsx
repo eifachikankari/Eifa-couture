@@ -61,10 +61,10 @@ const PAYMENT_BADGE_STYLES: Record<PaymentUiState, string> = {
 };
 
 const PAYMENT_BADGE_LABELS: Record<PaymentUiState, string> = {
-  pending: 'Payment Pending',
+  pending: 'Checkout Pending',
   successful: 'Payment Successful',
-  failed: 'Payment Failed',
-  cancelled: 'Payment Cancelled',
+  failed: 'Payment Unconfirmed',
+  cancelled: 'Checkout Cancelled',
   refunded: 'Refunded',
   partially_refunded: 'Partially Refunded',
 };

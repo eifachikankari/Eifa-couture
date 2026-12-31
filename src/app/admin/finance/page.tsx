@@ -72,14 +72,14 @@ export default async function AdminFinancePage({ searchParams }: FinancePageProp
             <StatCard label="Total Revenue" value={formatPrice(data.totals.totalRevenue)} />
             <StatCard label="Gross Revenue" value={formatPrice(data.totals.grossRevenue)} />
             <StatCard label="Net Revenue" value={formatPrice(data.totals.netRevenue)} />
-            <StatCard label="Total Orders" value={data.totals.totalOrders.toLocaleString('en-IN')} />
+            <StatCard label="Checkout Records" value={data.totals.totalOrders.toLocaleString('en-IN')} />
             <StatCard label="Successful Payments" value={data.totals.successfulPayments.toLocaleString('en-IN')} />
             <StatCard
-              label="Failed Payments"
+              label="Unpaid / Closed Checkouts"
               value={data.totals.failedPayments.toLocaleString('en-IN')}
               tone={data.totals.failedPayments > 0 ? 'warning' : 'default'}
             />
-            <StatCard label="Pending Payments" value={data.totals.pendingPayments.toLocaleString('en-IN')} />
+            <StatCard label="Pending Checkouts" value={data.totals.pendingPayments.toLocaleString('en-IN')} />
             <StatCard label="Total Refunds" value={data.totals.totalRefunds.toLocaleString('en-IN')} />
             <StatCard label="Refunded Amount" value={formatPrice(data.totals.refundedAmount)} />
             <StatCard
@@ -88,7 +88,7 @@ export default async function AdminFinancePage({ searchParams }: FinancePageProp
               tone={data.totals.pendingRefundAmount > 0 ? 'warning' : 'default'}
             />
             <StatCard label="Avg. Order Value" value={formatPrice(data.totals.averageOrderValue)} />
-            <StatCard label="Payment Success Rate" value={`${data.totals.paymentSuccessRate}%`} />
+            <StatCard label="Checkout Confirmation Rate" value={`${data.totals.paymentSuccessRate}%`} />
           </div>
 
           {/* ---------- Charts ---------- */}
@@ -126,7 +126,7 @@ export default async function AdminFinancePage({ searchParams }: FinancePageProp
             </div>
 
             <div className="rounded-lg border border-charcoal/10 bg-ivory p-6">
-              <h2 className="font-heading text-lg text-maroon mb-4">Orders Over Time</h2>
+              <h2 className="font-heading text-lg text-maroon mb-4">Checkout Records Over Time</h2>
               <SeriesChart
                 points={data.dailySeries.map((d) => ({ label: d.date, value: d.orders }))}
                 style="bar"

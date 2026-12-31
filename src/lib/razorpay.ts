@@ -146,6 +146,11 @@ function assertServerCredentials() {
   return { keyId, keySecret };
 }
 
+// Validate configuration before reserving a refund balance.
+export function assertRazorpayRefundConfigured(): void {
+  assertServerCredentials();
+}
+
 let _instance: Razorpay | null = null;
 let _instanceKey: string | null = null;
 
@@ -308,6 +313,8 @@ interface RazorpayRefundApiResponse {
   id: string;
   status: string;
   amount: number;
+  payment_id?: string;
+  currency?: string;
 }
 
 interface RazorpayApiErrorBody {
@@ -326,6 +333,15 @@ interface RazorpayApiErrorBody {
 export async function createRazorpayRefund(
   params: CreateRazorpayRefundParams
 ): Promise<RazorpayRefundResult> {
+  // No HTTP request was sent if configuration is missing.
+  try {
+    assertRazorpayRefundConfigured();
+  } catch {
+    throw new RazorpayRefundError({
+      kind: 'definite_failure',
+      message: 'Refund gateway configuration is missing. No refund was sent.',
+    });
+  }
   const { keyId, keySecret } = assertServerCredentials();
 
   if (!isValidRefundIdempotencyKey(params.idempotencyKey)) {
@@ -376,14 +392,15 @@ export async function createRazorpayRefund(
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as RazorpayApiErrorBody | null;
-    const message =
-      body?.error?.description ?? `Razorpay refund request failed (${response.status}).`;
-    const providerCode = body?.error?.code ?? null;
+    const rawCode = body?.error?.code;
+    const providerCode = typeof rawCode === 'string' && /^[A-Z0-9_]{1,80}$/.test(rawCode)
+      ? rawCode : null;
+    const message = `Razorpay refund request failed (${response.status}${providerCode ? `, ${providerCode}` : ''}).`;
 
     const kind: RazorpayRefundErrorKind =
       response.status === 409
         ? 'conflict'
-        : response.status >= 400 && response.status < 500 && response.status !== 429
+        : [400, 401, 403, 404, 422].includes(response.status)
           ? 'definite_failure'
           : 'ambiguous';
 
@@ -406,7 +423,10 @@ export async function createRazorpayRefund(
     });
   }
 
-  if (!refund?.id || !Number.isFinite(Number(refund.amount))) {
+  if (typeof refund?.id !== 'string' || !refund.id ||
+      !Number.isSafeInteger(Number(refund.amount)) || Number(refund.amount) <= 0 ||
+      (refund.payment_id && refund.payment_id !== params.razorpayPaymentId) ||
+      (refund.currency && refund.currency !== 'INR')) {
     throw new RazorpayRefundError({
       message: 'Incomplete refund response from payment provider.',
       kind: 'ambiguous',

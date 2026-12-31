@@ -121,7 +121,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ typ
         .dailySeries;
 
       const csv = toCsv(
-        ['Date', 'Revenue', 'Orders', 'Refunded Amount', 'Net Revenue'],
+        ['Date', 'Revenue', 'Checkout Records', 'Refunded Amount', 'Net Revenue'],
         dailySeries.map((d) => [d.date, d.revenue, d.orders, d.refundedAmount, d.revenue - d.refundedAmount])
       );
 
@@ -171,11 +171,11 @@ export async function GET(request: NextRequest, context: { params: Promise<{ typ
       }
 
       const csv = toCsv(
-        ['Order Number', 'Placed At', 'Status', 'Payment Status', 'Payment Method', 'Total'],
+        ['Checkout / Order Reference', 'Created At', 'Order Status', 'Recorded Payment Status', 'Payment Method', 'Total'],
         rows
       );
 
-      return csvResponse(csv, `orders-report-${range.start.slice(0, 10)}_to_${range.end.slice(0, 10)}.csv`);
+      return csvResponse(csv, `checkout-records-report-${range.start.slice(0, 10)}_to_${range.end.slice(0, 10)}.csv`);
     }
 
     // refunds

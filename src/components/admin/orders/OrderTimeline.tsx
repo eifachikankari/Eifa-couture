@@ -24,11 +24,13 @@ const TERMINAL_LABEL: Partial<Record<OrderStatus, string>> = {
  */
 export default function OrderTimeline({
   status,
+  unpaidCheckout = false,
   placedAt,
   updatedAt,
   history,
 }: {
   status: OrderStatus;
+  unpaidCheckout?: boolean;
   placedAt: string;
   updatedAt: string;
   history?: OrderHistoryEntry[];
@@ -46,7 +48,7 @@ export default function OrderTimeline({
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${negative ? 'bg-red-500' : 'bg-maroon'}`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-charcoal">{getHistoryEventLabel(entry)}</span>
+                    <span className="text-charcoal">{unpaidCheckout && getHistoryEventLabel(entry) === 'Order placed' ? 'Checkout started' : getHistoryEventLabel(entry)}</span>
                     <span className="shrink-0 text-xs text-ink-muted">{formatDate(entry.createdAt, 'long')}</span>
                   </div>
                   <p className="text-xs text-ink-muted">{getHistoryActorLabel(entry)}</p>
@@ -70,7 +72,7 @@ export default function OrderTimeline({
       <ol className="space-y-3">
         <li className="flex items-center gap-3 text-sm">
           <span className="h-2 w-2 rounded-full bg-maroon" />
-          <span className="text-charcoal">Order placed</span>
+          <span className="text-charcoal">{unpaidCheckout ? 'Checkout started' : 'Order created'}</span>
           <span className="ml-auto text-xs text-ink-muted">{formatDate(placedAt, 'long')}</span>
         </li>
 

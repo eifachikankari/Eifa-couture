@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-/** Without `refundId`: full Razorpay check. With it: release that stuck refund. */
-export default function PaymentSyncButton({ refundId }: { refundId?: string }) {
+/** Targeted provider checks for refunds or order attempts; otherwise existing general sync. */
+export default function PaymentSyncButton({ refundId, orderId }: { refundId?: string; orderId?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -16,7 +16,7 @@ export default function PaymentSyncButton({ refundId }: { refundId?: string }) {
       const response = await fetch('/api/admin/reconciliation/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(refundId ? { releaseRefundId: refundId } : {}),
+        body: JSON.stringify(refundId ? { checkRefundId: refundId } : orderId ? { orderId } : {}),
       });
       const json = await response.json().catch(() => null);
       if (!response.ok) setMessage(json?.error?.message ?? 'Check failed. Try again.');
@@ -26,10 +26,16 @@ export default function PaymentSyncButton({ refundId }: { refundId?: string }) {
           `Checked ${s.ordersChecked} orders and ${s.refundsChecked} refunds. ` +
             `Recovered ${s.paymentsRecovered}, settled ${s.refundsSettled}, errors ${s.errors}.`
         );
-      } else if (json?.outcome === 'released') setMessage('Released. A new refund can be issued.');
-      else if (json?.outcome === 'exists_at_provider')
-        setMessage('Razorpay has this refund. Run "Check with Razorpay".');
-      else setMessage('Can be released only 60 minutes after it was started.');
+      } else if (json?.orderReview) {
+        const s = json.orderReview;
+        setMessage(s.outcome === 'no_reference'
+          ? 'No gateway order reference yet. No provider decline has been verified.'
+          : `Checked ${s.checked} attempts: ${s.failed} failed, ${s.captured} captured, ${s.authorized} authorized, ${s.refunded} refunded, ${s.unverified} mismatched. See Payment Attempts for reasons. Order status was not changed. If a captured payment is missing locally, ask the store administrator to reconcile it.`);
+      } else if (json?.outcome === 'processed') setMessage('Provider confirmed the refund was processed.');
+      else if (json?.outcome === 'failed') setMessage('Refund is recorded as failed. Review the record.');
+      else if (json?.outcome === 'processing') setMessage('Provider still reports processing.');
+      else if (json?.outcome === 'not_found') setMessage('No matching refund found. Outcome is still uncertain; no refund was released.');
+      else setMessage('Refund not available for review.');
       router.refresh();
     } catch {
       setMessage('Could not reach the server.');
@@ -45,7 +51,7 @@ export default function PaymentSyncButton({ refundId }: { refundId?: string }) {
         disabled={busy}
         className="rounded-md border border-maroon px-3 py-1.5 text-xs font-medium text-maroon transition-colors hover:bg-maroon hover:text-ivory disabled:opacity-60"
       >
-        {busy ? 'Checking…' : refundId ? 'Release' : 'Check with Razorpay'}
+        {busy ? 'Checking…' : refundId ? 'Check refund status' : orderId ? 'Check payment attempts' : 'Check with Razorpay'}
       </button>
       {message && <p role="status" className="max-w-xs text-xs text-ink-muted">{message}</p>}
     </div>

@@ -1,3 +1,4 @@
+import { CONFIRMED_ORDER_FILTER } from '@/lib/admin/order-reporting';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
@@ -13,13 +14,15 @@ async function getDashboardStats() {
   const [
     { count: productCount },
     { count: orderCount },
+    { count: unpaidCount },
     { count: customerCount },
     { data: inventoryRows },
     { data: paidOrders },
     { count: returnsAwaitingReview },
   ] = await Promise.all([
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('orders').select('id', { count: 'exact', head: true }),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).or(CONFIRMED_ORDER_FILTER),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('payment_provider', 'razorpay').in('payment_status', ['pending', 'failed']),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'customer'),
     supabase.from('inventory').select('id, quantity, low_stock_at'),
     supabase.from('orders').select('total').eq('payment_status', 'paid'),
@@ -38,6 +41,7 @@ async function getDashboardStats() {
   return {
     productCount: productCount ?? 0,
     orderCount: orderCount ?? 0,
+    unpaidCount: unpaidCount ?? 0,
     customerCount: customerCount ?? 0,
     lowStockCount,
     revenue,
@@ -58,7 +62,7 @@ export default async function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Revenue (paid orders)" value={formatPrice(stats.revenue)} />
-        <StatCard label="Total orders" value={stats.orderCount.toLocaleString('en-IN')} />
+        <StatCard label="Confirmed / paid orders" value={stats.orderCount.toLocaleString('en-IN')} />
         <StatCard label="Active products" value={stats.productCount.toLocaleString('en-IN')} />
         <StatCard
           label="Low stock variants"
@@ -68,6 +72,9 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Link href="/admin/orders?scope=attempts">
+          <StatCard label="Unpaid checkout records" value={stats.unpaidCount.toLocaleString('en-IN')} />
+        </Link>
         <StatCard label="Registered customers" value={stats.customerCount.toLocaleString('en-IN')} />
         <Link href="/admin/returns" className="block rounded-lg transition-shadow hover:shadow-md">
           <StatCard

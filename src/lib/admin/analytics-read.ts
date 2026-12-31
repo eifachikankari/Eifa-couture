@@ -13,6 +13,7 @@
    `getDashboardStats()` in `src/app/admin/page.tsx`.
    ============================================ */
 
+import { CONFIRMED_ORDER_FILTER } from '@/lib/admin/order-reporting';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import type { OrderStatus } from '@/types/database';
 
@@ -99,6 +100,7 @@ export async function getAnalyticsOverview(
     supabase
       .from('orders')
       .select('id, status, payment_status, total, placed_at, order_items ( quantity, unit_price, product_id, name )')
+      .or(CONFIRMED_ORDER_FILTER)
       .gte('placed_at', sinceIso)
       .order('placed_at', { ascending: true }),
     supabase
@@ -140,7 +142,7 @@ export async function getAnalyticsOverview(
     orders: v.orders,
   }));
 
-  /* ---------- Order status breakdown (all orders in range) ---------- */
+  /* ---------- Order status breakdown (operational orders in range) ---------- */
 
   const statusMap = new Map<OrderStatus, number>();
   for (const order of orders) {
