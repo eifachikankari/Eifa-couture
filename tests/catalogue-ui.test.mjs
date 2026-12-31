@@ -80,11 +80,34 @@ test('hero uses a scoped lighter wine-maroon surface and accessible original med
   }
 });
 
-test('the original hero credentials appear in the desktop composition and mobile hero', () => {
-  for (const [value, label] of [['1998', 'Family atelier'], ['1,000+', 'Karigars'], ['36', 'Hand stitches']]) {
+test('all three hero credentials appear in the desktop composition and mobile hero', () => {
+  for (const [value, label] of [['1998', 'Family atelier'], ['1,000+', 'Karigars'], ['36+', 'Hand stitches']]) {
     assert.ok(hero.includes(`{ value: '${value}', label: '${label}' }`), label);
   }
   assert.match(hero, /aria-label="Eifa Couture heritage"/);
   assert.match(hero, /<HeroHeritage className="[^"]*hidden[^"]*md:grid/);
   assert.match(hero, /<HeroHeritage className="[^"]*grid[^"]*md:hidden/);
+});
+
+
+test('hero does not repeat the independent Shop by Category section', () => {
+  assert.doesNotMatch(hero, /AUDIENCE_LINKS|aria-label="Shop by collection"/);
+  assert.match(hero, /href=\{ctaHref\}/);
+  const home = read('src/app/(storefront)/page.tsx');
+  assert.match(home, /<ShopByCategorySection\b/);
+  for (const audience of ['women', 'men', 'accessories']) {
+    assert.ok(home.includes(`<AudienceSection audience="${audience}"`), audience);
+  }
+});
+
+test('audience banners stay independent of product count, and products use the shared grid', () => {
+  const section = read('src/components/home/AudienceSection.tsx');
+  const banner = read('src/components/audience/AudienceBanner.tsx');
+  assert.match(section, /fetchProductsByAudience\(supabase, audience, limit\)/);
+  assert.match(section, /<AudienceBanner content=\{content\} headingId=\{headingId\} \/>\s*\{hasProducts &&/);
+  assert.match(section, /className="catalog-product-grid"[\s\S]*?products.map\(\(product\) =>[\s\S]*?<ProductCard key=\{product.id\} product=\{product\}/);
+  assert.match(banner, /md:grid-cols-2/);
+  assert.match(banner, /lg:min-h-\[380px\]/);
+  assert.match(banner, /object-contain/);
+  assert.doesNotMatch(banner, /hasProducts|content\.audience/);
 });

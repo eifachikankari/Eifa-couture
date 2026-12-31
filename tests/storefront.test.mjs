@@ -16,7 +16,7 @@ const { isSafeRedirectPath, sanitizeRedirectPath } = await import('../src/lib/ut
 const { getUserDisplayName } = await import('../src/lib/user-display.ts');
 const { productMatchesPrice, sortProducts } = await import('../src/lib/search.ts');
 const { DEFAULT_SHOP_FILTERS, parseShopFilters, shopFiltersToQuery } = await import('../src/lib/shop-filters.ts');
-const { mapProductRow, fetchProductBySlug } = await import('../src/lib/data/products.ts');
+const { mapProductRow, fetchProductBySlug, fetchProductsByAudience } = await import('../src/lib/data/products.ts');
 const { fetchShopProducts } = await import('../src/lib/data/shop.ts');
 
 test('auth redirect only accepts same-origin paths', () => {
@@ -108,4 +108,41 @@ test('catalogue failures do not look like empty products or missing product URLs
   const broken = db([], { message: 'Unavailable' });
   await assert.rejects(fetchShopProducts(broken, DEFAULT_SHOP_FILTERS, []), /Unable to load/);
   await assert.rejects(fetchProductBySlug(broken, 'any'), /Unable to load/);
+});
+
+
+
+test('published products appear only in their assigned audience, with homepage limits', async () => {
+  const rows = [
+    ...Array.from({ length: 8 }, (_, i) => row(i, { audience: 'men', deleted_at: null })),
+    row(8, { audience: 'accessories', deleted_at: null }),
+    row(9, { audience: 'women', deleted_at: null }),
+    row(10, { audience: 'men', is_active: false, deleted_at: null }),
+    row(11, { audience: 'accessories', deleted_at: '2026-01-01' }),
+  ];
+  // Model only the query operations used by the audience list; no live database writes.
+  function audienceDb(entries) {
+    return {
+      from(table) {
+        assert.equal(table, 'products');
+        let result = [...entries];
+        return {
+          select() { return this; },
+          eq(field, value) { result = result.filter((entry) => entry[field] === value); return this; },
+          is(field, value) { result = result.filter((entry) => entry[field] === value); return this; },
+          order(field, { ascending }) {
+            result.sort((a, b) => (ascending ? 1 : -1) * String(a[field]).localeCompare(String(b[field])));
+            return this;
+          },
+          async limit(count) { return { data: result.slice(0, count), error: null }; },
+        };
+      },
+    };
+  }
+  const men = await fetchProductsByAudience(audienceDb(rows), 'men', 6);
+  assert.deepEqual(men.map((product) => product.id), ['product-7', 'product-6', 'product-5', 'product-4', 'product-3', 'product-2']);
+  assert.deepEqual((await fetchProductsByAudience(audienceDb(rows), 'accessories', 6)).map((product) => product.id), ['product-8']);
+  assert.deepEqual((await fetchProductsByAudience(audienceDb(rows), 'women', 6)).map((product) => product.id), ['product-9']);
+  assert.deepEqual(await fetchProductsByAudience(audienceDb([]), 'men', 6), []);
+  assert.equal((await fetchProductsByAudience(audienceDb(rows), 'men', 60)).length, 8);
 });

@@ -11,12 +11,6 @@ import { HeroPoster, HeroVideo } from './HeroMedia';
 
 export type HeroBanner = Pick<DbBanner, 'title' | 'subtitle' | 'link_url' | 'cta_label' | 'hero_media_mode' | 'image_url' | 'mobile_image_url' | 'video_url'>;
 
-const AUDIENCE_LINKS = [
-  { href: '/women', label: 'Women' },
-  { href: '/men', label: 'Men' },
-  { href: '/accessories', label: 'Accessories' },
-] as const;
-
 const LOOKS = [
   { src: '/images/hero/hero-1.png', alt: 'Model in a white hand-embroidered Chikankari kurta' },
   { src: '/images/hero/hero-2.png', alt: 'Model in an ivory and gold Chikankari anarkali' },
@@ -26,11 +20,11 @@ const LOOKS = [
 
 const ROTATE_MS = 4500;
 
-// Original hero credentials restored verbatim from commit 715a765.
+// Eifa Couture heritage credentials, shared across mobile and desktop.
 const HERITAGE = [
   { value: '1998', label: 'Family atelier' },
   { value: '1,000+', label: 'Karigars' },
-  { value: '36', label: 'Hand stitches' },
+  { value: '36+', label: 'Hand stitches' },
 ] as const;
 
 function HeroHeritage({ className }: { className: string }) {
@@ -144,16 +138,7 @@ export default function HeroSection({ banner = null }: {
       </div>
 
       <HeroHeritage className="mx-auto grid w-full max-w-[850px] px-3 py-4 md:hidden" />
-
-      <nav aria-label="Shop by collection" className="border-t border-gold/30 px-4">
-        <ul className="mx-auto grid max-w-[780px] grid-cols-3 divide-x divide-gold/25">
-          {AUDIENCE_LINKS.map((item) => (
-            <li key={item.href} className="min-w-0">
-              <Link href={item.href} className="flex min-h-12 items-center justify-center px-2 text-center text-sm font-medium text-ivory hover:bg-ivory/10 hover:text-gold-light sm:text-base">{item.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </section>
   );
 }
+
