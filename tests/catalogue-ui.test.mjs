@@ -61,23 +61,33 @@ function ratio(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + .05) / (lo + .05);
 }
-test('hero uses a scoped lighter wine-maroon surface and accessible original media', () => {
+test('hero and shared brand palette use the same premium maroon with accessible original media', () => {
   assert.match(hero, /hero-editorial/);
   assert.match(hero, /<HeroVideo/);
   assert.match(hero, /aspect-\[9\/16\]/);
   assert.match(hero, /banner\?\.title/);
   assert.match(hero, /banner\?\.subtitle/);
   assert.doesNotMatch(hero, /bg-gradient|mix-blend|brightness-\d/);
-  const backgrounds = css.match(/\.hero-editorial\s*\{\s*background-color: #([0-9A-F]{6})/i);
-  assert.ok(backgrounds);
-  assert.ok(luminance(backgrounds[1]) > luminance('1E0A10'));
-  assert.match(css, /--color-maroon-light: #7A1E3A;/);
-  assert.match(css, /@media \(min-width: 768px\) \{\s*\.hero-editorial \{\s*background-color: var\(--color-maroon-light\)/);
-  assert.ok(luminance('7A1E3A') > luminance('4E1427'));
-  for (const background of ['4E1427', '7A1E3A']) {
-    assert.ok(ratio('FBF5EA', background) >= 4.5);
-    assert.ok(ratio('D4B96A', background) >= 4.5);
+  const brand = (name) => {
+    const match = css.match(new RegExp(`--color-${name}: #([0-9A-F]{6});`, 'i'));
+    assert.ok(match, name);
+    return match[1];
+  };
+  assert.equal(brand('maroon-light'), '842638');
+  assert.equal(brand('maroon'), '702033');
+  assert.equal(brand('maroon-dark'), '541525');
+  // Exactly one hero declaration; no responsive background override.
+  assert.deepEqual(css.match(/\.hero-editorial\s*\{/g), ['.hero-editorial {']);
+  assert.match(css, /\.hero-editorial\s*\{\s*background-color: var\(--color-maroon-light\);\s*\}/);
+  assert.doesNotMatch(css, /#(?:4E1427|7A1E3A|5A0B22|3D0717)\b/i);
+  for (const background of ['maroon-light', 'maroon', 'maroon-dark']) {
+    assert.ok(luminance(brand(background)) > luminance(brand('espresso')));
+    assert.ok(ratio(brand('ivory'), brand(background)) >= 4.5, background);
+    assert.ok(ratio(brand('gold-light'), brand(background)) >= 4.5, background);
   }
+  assert.ok(ratio(brand('gold'), brand('maroon')) >= 4.5);
+  assert.ok(ratio(brand('espresso'), brand('gold')) >= 4.5);
+  assert.ok(ratio(brand('maroon'), brand('ivory')) >= 4.5);
 });
 
 test('all three hero credentials appear in the desktop composition and mobile hero', () => {
@@ -110,4 +120,18 @@ test('audience banners stay independent of product count, and products use the s
   assert.match(banner, /lg:min-h-\[380px\]/);
   assert.match(banner, /object-contain/);
   assert.doesNotMatch(banner, /hasProducts|content\.audience/);
+});
+
+test('other branded surfaces and the mobile/desktop admin preview follow the refreshed palette', () => {
+  const banner = read('src/components/audience/AudienceBanner.tsx');
+  const content = read('src/lib/audience-content.ts');
+  const rail = read('src/components/home/ProductRail.tsx');
+  const preview = read('src/components/admin/banners/BannerPreview.tsx');
+  const manifest = read('src/app/manifest.ts');
+  assert.match(banner, /bg-maroon-light p-5 text-ivory/);
+  assert.match(content, /section: 'bg-maroon-dark'/);
+  assert.match(rail, /dark: \{ section: 'bg-maroon-dark'/);
+  assert.match(preview, /hero-editorial mx-auto overflow-hidden text-ivory/);
+  assert.match(manifest, /theme_color: '#702033'/);
+  assert.match(css, /linear-gradient\(180deg, var\(--color-maroon-dark\), var\(--color-maroon\)\)/);
 });

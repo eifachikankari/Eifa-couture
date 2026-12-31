@@ -30,7 +30,7 @@ export default function BannerPreview({ title, subtitle, imageUrl, mobileImageUr
             className={`min-h-10 rounded-md px-3 py-1.5 text-sm font-medium capitalize ${viewport === size ? 'bg-maroon text-ivory' : 'bg-charcoal/10 text-ink-muted hover:bg-charcoal/15'}`}>{size}</button>
         ))}
       </div>
-      <div className={`mx-auto overflow-hidden bg-espresso text-ivory ${mobile ? 'flex max-w-[300px] flex-col' : 'grid grid-cols-2 items-center gap-2 p-3'}`}>
+      <div className={`hero-editorial mx-auto overflow-hidden text-ivory ${mobile ? 'flex max-w-[300px] flex-col' : 'grid grid-cols-2 items-center gap-2 p-3'}`}>
         <div className={`min-w-0 space-y-2 ${mobile ? `p-4 text-center ${isVideo ? 'order-1' : 'order-2'}` : 'order-1'}`}>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-gold-light">The Chikankari House of Lucknow</p>
           <p className="break-words font-heading text-lg leading-tight text-ivory">{title || 'Lucknow’s heritage, woven in silk.'}</p>

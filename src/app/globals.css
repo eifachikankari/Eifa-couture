@@ -7,9 +7,9 @@
 
 @theme {
   /* ── Brand Colors ── */
-  --color-maroon: #5A0B22;
-  --color-maroon-light: #7A1E3A;
-  --color-maroon-dark: #3D0717;
+  --color-maroon: #702033;
+  --color-maroon-light: #842638;
+  --color-maroon-dark: #541525;
   --color-gold: #C8A548;
   --color-gold-light: #D4B96A;
   --color-gold-dark: #A68A3A;
@@ -389,15 +389,9 @@ input[type='search']::-webkit-search-results-decoration {
     gap: 20px 16px;
   }
 }
-/* Keep the mobile wine-maroon exactly as requested. On wider screens,
-   use the brighter established brand shade, without a dark gradient. */
+/* One royal maroon editorial surface at every viewport width. */
 .hero-editorial {
-  background-color: #4E1427;
-}
-@media (min-width: 768px) {
-  .hero-editorial {
-    background-color: var(--color-maroon-light);
-  }
+  background-color: var(--color-maroon-light);
 }
 
 /* ── Luxury Button Base ── */
@@ -679,8 +673,8 @@ input[type='search']::-webkit-search-results-decoration {
 .surface-dark {
   color: var(--color-ivory);
   background:
-    radial-gradient(800px 400px at 15% 0%, rgba(200, 165, 72, 0.16), transparent 60%),
-    linear-gradient(180deg, var(--color-maroon-dark), var(--color-espresso));
+    radial-gradient(800px 400px at 15% 0%, rgba(200, 165, 72, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--color-maroon-dark), var(--color-maroon));
 }
 
 .surface-dark h1,
@@ -711,3 +705,4 @@ input[type='search']::-webkit-search-results-decoration {
 
 /* Keep placeholder text readable even on low-brightness displays. */
 input::placeholder, textarea::placeholder { opacity: 1; }
+

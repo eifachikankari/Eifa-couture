@@ -83,7 +83,7 @@ function getDefaultAudienceContent(audience: Audience): AudienceContent {
         chips: ['Kurtas', 'Kurta Sets', 'Festive', 'Everyday'],
         image: '/images/collections/men.png',
         imageAlt: 'Model in an ivory Chikankari kurta',
-        section: 'bg-espresso',
+        section: 'bg-maroon-dark',
         dark: true,
         imageRight: true,
       };

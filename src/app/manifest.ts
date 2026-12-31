@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Luxury Lucknowi Chikankari — handcrafted fashion since 1998.',
     start_url: '/',
     display: 'standalone',
-    theme_color: '#5A0B22',
+    theme_color: '#702033',
     background_color: '#FBF5EA',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -18,7 +18,7 @@ export default function AudienceBanner({ content, headingId, headingLevel: Headi
           sizes="(max-width: 767px) 100vw, 50vw"
           className="object-contain" />
       </div>
-      <div className="flex min-w-0 flex-col items-start justify-center gap-3 border-t border-gold-deep/20 bg-espresso p-5 text-ivory sm:p-7 md:border-t-0 md:p-8 lg:p-12">
+      <div className="flex min-w-0 flex-col items-start justify-center gap-3 border-t border-gold-deep/20 bg-maroon-light p-5 text-ivory sm:p-7 md:border-t-0 md:p-8 lg:p-12">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-light">{content.eyebrow}</p>
         <Heading id={headingId} className="break-words font-heading text-3xl leading-tight text-ivory md:text-4xl lg:text-5xl">{content.title}</Heading>
         <p className="max-w-md text-sm leading-relaxed text-ivory sm:text-base">{Heading === 'h1' ? content.intro : content.tagline}</p>
