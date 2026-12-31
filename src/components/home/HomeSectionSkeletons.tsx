@@ -15,16 +15,12 @@ interface ProductCardSkeletonProps {
 export function ProductCardSkeleton({ className = '' }: ProductCardSkeletonProps) {
   return (
     <div className={`catalog-product-card flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-white ring-1 ring-gold-deep/20 ${className}`}>
-      <div className="shimmer aspect-[4/5] w-full" aria-hidden="true" />
+      <div className="shimmer aspect-square w-full" aria-hidden="true" />
 
-      <div className="flex flex-grow flex-col gap-1.5 p-2 sm:px-2.5 lg:px-3">
-        <div className="shimmer h-2.5 w-1/3" aria-hidden="true" />
+      <div className="flex flex-grow flex-col gap-1.5 p-1.5 sm:px-2 lg:px-2.5">
         <div className="shimmer h-4 w-4/5" aria-hidden="true" />
         <div className="shimmer h-3 w-1/2" aria-hidden="true" />
-        <div className="catalog-card-actions mt-1">
-          <div className="shimmer h-9 rounded-full" aria-hidden="true" />
-          <div className="shimmer h-9 rounded-full" aria-hidden="true" />
-        </div>
+        <div className="shimmer mt-1 h-9 w-full rounded-full sm:h-10" aria-hidden="true" />
       </div>
     </div>
   );

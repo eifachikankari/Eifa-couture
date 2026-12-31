@@ -389,29 +389,14 @@ input[type='search']::-webkit-search-results-decoration {
     gap: 20px 16px;
   }
 }
-.catalog-product-card {
-  container-type: inline-size;
-}
-.catalog-card-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-}
-@container (min-width: 185px) {
-  .catalog-card-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-}
-
-/* The hero alone moves from espresso to a warm, lighter wine-maroon.
-   Its media stays unfiltered and unobscured. */
+/* Keep the mobile wine-maroon exactly as requested. On wider screens,
+   use the brighter established brand shade, without a dark gradient. */
 .hero-editorial {
   background-color: #4E1427;
 }
 @media (min-width: 768px) {
   .hero-editorial {
-    background-image: linear-gradient(110deg, #58192F 0%, #4E1427 48%, #3D101F 100%);
+    background-color: var(--color-maroon-light);
   }
 }
 

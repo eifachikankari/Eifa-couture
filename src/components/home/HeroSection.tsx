@@ -26,6 +26,26 @@ const LOOKS = [
 
 const ROTATE_MS = 4500;
 
+// Original hero credentials restored verbatim from commit 715a765.
+const HERITAGE = [
+  { value: '1998', label: 'Family atelier' },
+  { value: '1,000+', label: 'Karigars' },
+  { value: '36', label: 'Hand stitches' },
+] as const;
+
+function HeroHeritage({ className }: { className: string }) {
+  return (
+    <dl aria-label="Eifa Couture heritage" className={`grid-cols-3 divide-x divide-gold-light/35 border-t border-gold-light/45 text-center ${className}`}>
+      {HERITAGE.map(({ value, label }) => (
+        <div key={label} className="flex min-w-0 flex-col gap-1 px-1 sm:px-2">
+          <dt className="order-2 text-[11px] leading-snug text-ivory lg:text-xs">{label}</dt>
+          <dd className="order-1 font-heading text-xl font-semibold leading-tight tabular-nums text-gold-light lg:text-3xl">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default function HeroSection({ banner = null }: {
   banner?: HeroBanner | null;
 }) {
@@ -76,6 +96,7 @@ export default function HeroSection({ banner = null }: {
               )}
             </div>
           </div>
+          <HeroHeritage className="mt-7 hidden max-w-lg pt-4 md:grid lg:mt-9 lg:pt-5" />
         </div>
 
         <div className={`relative min-w-0 md:order-2 ${isVideo ? 'order-2 mx-auto w-full max-w-[460px] md:max-w-[min(100%,calc(76svh*9/16),460px)]' : 'order-1 w-full'}`}>
@@ -121,6 +142,8 @@ export default function HeroSection({ banner = null }: {
 
         {isVideo && <p className="order-3 px-5 py-4 text-center text-sm leading-relaxed text-ivory md:hidden">{subtitle}</p>}
       </div>
+
+      <HeroHeritage className="mx-auto grid w-full max-w-[850px] px-3 py-4 md:hidden" />
 
       <nav aria-label="Shop by collection" className="border-t border-gold/30 px-4">
         <ul className="mx-auto grid max-w-[780px] grid-cols-3 divide-x divide-gold/25">

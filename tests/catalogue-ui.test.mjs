@@ -27,13 +27,12 @@ test('all storefront catalogue surfaces use the shared card and wrapping grid', 
   assert.match(css, /\.catalog-product-grid\s*\{[\s\S]*?display: grid;\s*grid-template-columns: repeat\(auto-fill/);
 });
 
-test('product cards navigate to the product detail from Buy Now and never create checkout intent', () => {
+test('product cards have one purchase action, navigating to details without cart or checkout mutation', () => {
   assert.match(card, /const href = `\/product\/\$\{product.slug\}`/);
   assert.match(card, /<Link\s+href=\{href\}\s+onClick=\{rememberScroll\}[\s\S]*?aria-label=\{\`Buy \$\{product.name\} — view product details\`\}[\s\S]*?>\s*Buy Now\s*<\/Link>/);
   assert.doesNotMatch(card, /handleBuyNow|eifa-buy-now|\/checkout\?|useRouter/);
-  assert.match(card, /onClick=\{handleAddToCart\}/);
-  assert.match(card, /singleChoice && isInStock/);
-  assert.match(card, /Choose Options/);
+  assert.doesNotMatch(card, /handleAddToCart|useCartStore|addItem\(|Add to Cart|Choose Options/);
+  assert.equal((card.match(/\bBuy Now\b/g) ?? []).length, 1);
   assert.match(card, /Sold out/);
   assert.match(card, /toggleWishlist\(product.id\)/);
 });
@@ -43,12 +42,14 @@ test('search retains matched-text highlighting with the same product card', () =
   assert.match(card, /titleContent \?\? product.name/);
 });
 
-test('loading states follow the new grid and portrait ratio', () => {
+test('loading states match square thumbnails and single-action compact cards', () => {
   for (const path of ['src/components/home/HomeSectionSkeletons.tsx', 'src/components/shop/ShopGridSkeleton.tsx', 'src/app/(storefront)/loading.tsx']) {
     assert.match(read(path), /catalog-product-grid/, path);
   }
-  assert.match(card, /aspect-\[4\/5\]/);
-  assert.match(read('src/components/home/HomeSectionSkeletons.tsx'), /aspect-\[4\/5\]/);
+  assert.match(card, /aspect-square/);
+  assert.match(card, /object-contain/);
+  assert.doesNotMatch(card, /min-h-\[2\.5em\]|catalog-card-actions/);
+  assert.match(read('src/components/home/HomeSectionSkeletons.tsx'), /aspect-square/);
 });
 
 function luminance(hex) {
@@ -70,8 +71,20 @@ test('hero uses a scoped lighter wine-maroon surface and accessible original med
   const backgrounds = css.match(/\.hero-editorial\s*\{\s*background-color: #([0-9A-F]{6})/i);
   assert.ok(backgrounds);
   assert.ok(luminance(backgrounds[1]) > luminance('1E0A10'));
-  for (const background of ['4E1427', '58192F', '3D101F']) {
+  assert.match(css, /--color-maroon-light: #7A1E3A;/);
+  assert.match(css, /@media \(min-width: 768px\) \{\s*\.hero-editorial \{\s*background-color: var\(--color-maroon-light\)/);
+  assert.ok(luminance('7A1E3A') > luminance('4E1427'));
+  for (const background of ['4E1427', '7A1E3A']) {
     assert.ok(ratio('FBF5EA', background) >= 4.5);
     assert.ok(ratio('D4B96A', background) >= 4.5);
   }
+});
+
+test('the original hero credentials appear in the desktop composition and mobile hero', () => {
+  for (const [value, label] of [['1998', 'Family atelier'], ['1,000+', 'Karigars'], ['36', 'Hand stitches']]) {
+    assert.ok(hero.includes(`{ value: '${value}', label: '${label}' }`), label);
+  }
+  assert.match(hero, /aria-label="Eifa Couture heritage"/);
+  assert.match(hero, /<HeroHeritage className="[^"]*hidden[^"]*md:grid/);
+  assert.match(hero, /<HeroHeritage className="[^"]*grid[^"]*md:hidden/);
 });
